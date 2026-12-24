@@ -20,8 +20,10 @@
     }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--bg); color: var(--ink); }
-    .app { display: grid; grid-template-columns: 220px 280px minmax(0, 1fr); min-height: 100vh; }
-    .history, .side { background: var(--surface); border-right: 1px solid var(--line); padding: 16px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .app { display: grid; grid-template-columns: 320px minmax(0, 1fr); min-height: 100vh; }
+    .side { background: var(--surface); border-right: 1px solid var(--line); display: grid; grid-template-rows: 40% 60%; min-height: 100vh; }
+    .history, .settings { min-height: 0; overflow: auto; padding: 16px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .history { border-bottom: 1px solid var(--line); }
     .brand { font-size: 18px; font-weight: 650; }
     .label, .muted, .role, .sub { color: var(--muted); font-size: 12px; }
     button, .file {
@@ -29,9 +31,13 @@
       border-radius: 12px; padding: 8px 12px; text-align: left; cursor: pointer;
     }
     .primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-    .active { outline: 2px solid var(--accent); }
+    .history-item { border: 0; background: transparent; padding: 8px 10px; }
+    .history-item.active { background: color-mix(in oklab, var(--ink) 8%, transparent); }
+    details { border-bottom: 1px solid var(--line); padding: 6px 0; }
+    summary { cursor: pointer; font-weight: 650; }
     .main { min-width: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
-    .top { display: flex; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); background: var(--surface); }
+    .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); background: var(--surface); }
+    .top-main { min-width: 0; flex: 1; }
     .hello { font-size: 22px; font-weight: 650; }
     .status { color: var(--error); font-size: 12px; }
     .chat { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 12px; padding: 16px 20px; }
@@ -49,6 +55,7 @@
     .field { display: grid; gap: 6px; margin-bottom: 10px; }
     .sources { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
     .sources li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+    .sources li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .error { color: var(--error); font-size: 12px; }
     pre { white-space: pre-wrap; margin: 0 0 12px; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--bg); }
     .file input { display: none; }
@@ -56,84 +63,84 @@
     .drawers { display: none; }
     @media (max-width: 960px) {
       .app { grid-template-columns: 1fr; }
-      .history, .side { display: none; }
-      .history.open, .side.open { display: flex; border-right: 0; border-bottom: 1px solid var(--line); }
+      .side { display: none; min-height: 70vh; }
+      .side.open { display: grid; border-right: 0; border-bottom: 1px solid var(--line); }
       .drawers { display: flex; }
+      .top { flex-wrap: wrap; }
     }
   </style>
 </head>
 <body>
   <div class="app">
-    <aside class="history" id="history">
-      <div class="brand">Quill</div>
-      <button class="primary" type="button">New conversation</button>
-      <div class="label">History</div>
-      <button class="active" type="button">Application deadline query</button>
-      <button type="button">Deposit payment question</button>
-      <button type="button">Offer letter follow-up</button>
-    </aside>
     <aside class="side" id="side">
-      <div class="label">Side panel</div>
-      <button class="tab active" type="button" data-panel="knowledge">Knowledge base</button>
-      <button class="tab" type="button" data-panel="language">My reply language</button>
-      <button class="tab" type="button" data-panel="template">Email template</button>
-      <button class="tab" type="button" data-panel="model">Model setup</button>
-      <button class="tab" type="button" data-panel="config">Config</button>
-      <section class="panel" data-panel="knowledge">
-        <div class="head"><strong>Knowledge base</strong><button class="primary" type="button">Update knowledge</button></div>
-        <div class="row">
-          <label class="file">Upload documents<input type="file" multiple></label>
-          <input type="url" placeholder="https://www.example.edu">
-          <button type="button">Add URL</button>
-        </div>
-        <textarea rows="3" placeholder="Paste a team note or update"></textarea>
-        <button type="button">Save note</button>
-        <ul class="sources">
-          <li><span>admissions-guide.pdf</span><span class="muted">PDF</span><button type="button">Delete</button></li>
-          <li><span>https://www.example.edu</span><span class="error">Failed to read</span><button type="button">Delete</button></li>
-          <li><span>Team note</span><span class="muted">Plain text</span><button type="button">Edit</button></li>
-        </ul>
+      <section class="history">
+        <div class="brand">Quill</div>
+        <button class="primary" type="button">New conversation</button>
+        <div class="label">History</div>
+        <button class="history-item active" type="button">Application deadline query</button>
+        <button class="history-item" type="button">Deposit payment question</button>
+        <button class="history-item" type="button">Offer letter follow-up</button>
       </section>
-      <section class="panel" data-panel="language" hidden>
-        <strong>My reply language</strong>
-        <pre>Keep replies clear and polite.
+      <section class="settings">
+        <div class="label">Settings</div>
+        <details open>
+          <summary>Knowledge base</summary>
+          <div class="head"><button class="primary" type="button">Update knowledge</button></div>
+          <div class="row">
+            <label class="file">Upload documents<input type="file" multiple></label>
+            <input type="url" placeholder="https://www.example.com">
+            <button type="button">Add URL</button>
+          </div>
+          <textarea rows="3" placeholder="Paste a team note or update"></textarea>
+          <button type="button">Save note</button>
+          <ul class="sources">
+            <li><span>guide.pdf</span><span class="muted">PDF</span><button type="button">Delete</button></li>
+            <li><span>https://www.example.com</span><span class="error">Failed to read</span><button type="button">Delete</button></li>
+            <li><span>Team note</span><span class="muted">Plain text</span><button type="button">Edit</button></li>
+          </ul>
+        </details>
+        <details>
+          <summary>My reply language</summary>
+          <pre>Keep replies clear and polite.
 Use short paragraphs.
 Do not invent missing facts.</pre>
-        <input type="text" placeholder="From now on keep the language more polite">
-        <button class="primary" type="button">Update language</button>
-      </section>
-      <section class="panel" data-panel="template" hidden>
-        <strong>Email template</strong>
-        <pre>Greeting
+          <input type="text" placeholder="From now on keep the language more polite">
+          <button class="primary" type="button">Update language</button>
+        </details>
+        <details>
+          <summary>Email template</summary>
+          <pre>Greeting
 Body
 Closing</pre>
-        <button type="button">Replace template</button>
-      </section>
-      <section class="panel" data-panel="model" hidden>
-        <strong>Model setup</strong>
-        <label class="field">OpenAI API token<input type="password" placeholder="Paste token"></label>
-        <button class="primary" type="button">Save token</button>
-        <p class="muted">Model names stay as built-in defaults.</p>
-      </section>
-      <section class="panel" data-panel="config" hidden>
-        <strong>Config</strong>
-        <label class="field">Display name<input type="text" value="Alex"></label>
-        <label class="field">Greeting<input type="text" value="Hello"></label>
-        <button class="primary" type="button">Save config</button>
+          <button type="button">Replace template</button>
+        </details>
+        <details>
+          <summary>Model setup</summary>
+          <label class="field">OpenAI API token<input type="password" placeholder="Paste token"></label>
+          <button class="primary" type="button">Save token</button>
+          <p class="muted">Model names stay as built-in defaults.</p>
+        </details>
+        <details>
+          <summary>Config</summary>
+          <label class="field">Display name<input type="text" value="Quill"></label>
+          <label class="field">Greeting<input type="text" value="Hello"></label>
+          <button class="primary" type="button">Save config</button>
+        </details>
       </section>
     </aside>
     <main class="main">
       <header class="top">
-        <div>
+        <div class="top-main">
           <div class="hello">Hello</div>
           <div class="sub">Paste a query. Review the draft. Copy and send it yourself.</div>
         </div>
-        <div class="row drawers">
-          <button type="button" id="show-history">History</button>
-          <button type="button" id="show-side">Settings</button>
+        <div class="row">
+          <div class="row drawers">
+            <button type="button" id="show-side">Menu</button>
+          </div>
+          <button type="button" id="theme-toggle">Dark mode</button>
+          <div class="status">Setup incomplete</div>
         </div>
-        <button type="button" id="theme-toggle">Dark mode</button>
-        <div class="status">Setup incomplete</div>
       </header>
       <section class="chat">
         <div class="thread">
@@ -166,18 +173,6 @@ Closing</pre>
     </main>
   </div>
   <script>
-    const tabs = document.querySelectorAll(".tab");
-    const panels = document.querySelectorAll(".panel");
-    tabs.forEach((tab) => {
-      tab.addEventListener("click", () => {
-        const id = tab.dataset.panel;
-        tabs.forEach((item) => item.classList.toggle("active", item === tab));
-        panels.forEach((panel) => { panel.hidden = panel.dataset.panel !== id; });
-      });
-    });
-    document.getElementById("show-history").addEventListener("click", () => {
-      document.getElementById("history").classList.toggle("open");
-    });
     document.getElementById("show-side").addEventListener("click", () => {
       document.getElementById("side").classList.toggle("open");
     });

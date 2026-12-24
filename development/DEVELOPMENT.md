@@ -52,6 +52,21 @@ Build the full UI. Mock any function that is not ready. Slice 1 is about the int
 - [S2.5 Email template tab](stories/s2.5.md)
 - [S2.6 Conversation workspace](stories/s2.6.md)
 
+### Stage 2.1 — UI enhancements
+
+Add more UI polish after Slice 1, before Slice 2 knowledge and assistant work. Stories are logged first, then implemented.
+
+- [S2.7 Panel icons](stories/s2.7.md)
+- [S2.8 Action icons](stories/s2.8.md)
+- [S2.9 History list polish](stories/s2.9.md)
+- [S2.10 Conversation cards](stories/s2.10.md)
+- [S2.11 Knowledge source rows](stories/s2.11.md)
+- [S2.12 Settings feedback](stories/s2.12.md)
+- [S2.13 Email template editor](stories/s2.13.md)
+- [S2.14 Image attach preview](stories/s2.14.md)
+- [S2.15 Side panel resize grip](stories/s2.15.md)
+- [S2.16 Conversation thread layout](stories/s2.16.md)
+
 ### Stage 3 — Slice 2 knowledge
 
 Make knowledge real: local storage, reader skills, website scan, update job, and search index.
@@ -80,4 +95,4 @@ Collect remaining bugs, fix them, and confirm the product against intent.
 
 ## Current status
 
-Stage 1 is confirmed and closed. S1.1, S1.2, and S1.3 are done. Slice 1 UI stories remain proposed. Stage 2 has not started.
+Slice 1 is complete. Stage 1 is confirmed and closed. Stage 2 Slice 1 stories S2.1–S2.6 are done. Stage 2.1 stories S2.7–S2.16 are done. B001–B017 are fixed and confirmed by the tester. Stage 3 has not started.

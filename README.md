@@ -10,7 +10,7 @@ The product is generic. Any user can run it and customize greeting, labels, repl
 
 ## Status
 
-Stage 1 is confirmed and closed. Slice 1 UI stories are still proposed. Stage 2 has not started.
+Slice 1 is complete. Stage 1 is confirmed and closed. Stage 2 Slice 1 stories S2.1–S2.6 are done. Stage 2.1 UI enhancements S2.7–S2.16 are done. Stage 3 has not started.
 
 ## Local run
 
@@ -81,25 +81,23 @@ flowchart LR
 
 Desktop, left to right:
 
-1. History
-2. Side panel with Knowledge base, My reply language, Email template, Model setup, and Config
-3. Conversation, which stays visible while settings change
+1. One side panel: history in the top 40%, collapsible settings in the bottom 60%
+2. Conversation, which stays visible while settings change
 
-On smaller screens, the conversation is the default screen. History and the side panel open as drawers.
+On smaller screens, the conversation is the default screen. One **Menu** button opens the same side panel as a drawer.
 
 ```mermaid
 flowchart LR
-  History[History] --> Side[Side panel]
-  Side --> Conversation[Conversation]
+  Side[Side panel] --> Conversation[Conversation]
 ```
 
 ### Desktop mockup
 
-![Desktop layout with history, side panel, and conversation](development/mockups/app-layout-desktop.png)
+![Desktop layout with one side panel and conversation](development/mockups/app-layout-desktop.png)
 
 ### Smaller-screen mockup
 
-![Smaller-screen layout with conversation and drawer buttons](development/mockups/app-layout-narrow.png)
+![Smaller-screen layout with conversation and one menu button](development/mockups/app-layout-narrow.png)
 
 The interactive mockup is [development/mockups/app-layout.html](development/mockups/app-layout.html). Open that file in a browser for the live layout. The images above show the same layout on GitHub.
 
@@ -107,7 +105,7 @@ Sample names and messages in the mockup are illustrative.
 
 ## Development
 
-Delivery stages and stories are indexed in [development/DEVELOPMENT.md](development/DEVELOPMENT.md). Stage 1 is confirmed and closed. Slice 1 UI stories remain proposed. Stage 2 has not started.
+Delivery stages and stories are indexed in [development/DEVELOPMENT.md](development/DEVELOPMENT.md). Slice 1 is complete. Stage 1 is confirmed and closed. Stage 2 Slice 1 stories S2.1–S2.6 are done. Stage 2.1 UI enhancements S2.7–S2.16 are done. Stage 3 has not started.
 
 ## License
 

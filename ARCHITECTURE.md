@@ -25,42 +25,37 @@ This file is the source of truth for technology and architecture. Product behavi
 - Component library: HeroUI, formerly NextUI.
 - Package: `@heroui/react`
 - Examples: https://www.heroui.com/docs/components/button
-- Buttons, fields, tabs, and dialogs come from HeroUI so the screens stay consistent.
+- Buttons, fields, accordion, and dialogs come from HeroUI so the screens stay consistent.
 
 ### Screen layout
 
 Desktop, left to right:
 
-1. History: a narrow column with **New conversation** and past chats. Opening the app starts a new conversation. Older chats stay in the list.
-2. Side panel: the five tabs and their forms.
-   - Knowledge base
-   - My reply language
-   - Email template
-   - Model setup
-   - Config
-3. Conversation: the wide area. It shows the greeting, the query, any clarifying question, the editable suggested reply, **Copy email**, an image attachment, and the message box.
+1. Side panel: one column, split into two sections.
+   - Top 40%: **New conversation** and a clickable list of past chats. If the current conversation is empty, **New conversation** keeps that empty conversation. Each past chat can be deleted. Opening the app starts a new conversation. Older chats stay in the list. If there are more chats, this section keeps its own scroll.
+   - Bottom 60%: collapsible headings for Knowledge base, My reply language, Email template, Model setup, and Config. Opening a heading shows that full settings view. Several headings can stay open at once. This section grows vertically and scrolls on its own.
+2. Conversation: the wide area. It shows the greeting, the query, any clarifying question, the editable suggested reply, **Copy email**, an image attachment, and the message box. On an empty conversation, the query box starts in the middle of the workspace. After the first message, it moves to the bottom. **Generate reply** sits with the query box.
 
 The conversation stays visible while the user changes knowledge, language, template, token, or config.
 
-On smaller screens, the conversation is the default screen. History and the side panel open as drawers.
+On smaller screens, the conversation is the default screen. One **Menu** button opens the same side panel as a drawer.
 
 A dark mode toggle is visible in the layout. HeroUI applies the light or dark theme. The choice is stored locally in the browser.
 
 ```mermaid
 flowchart LR
-  History[History] --> Side[Side panel]
-  Side --> Conversation[Conversation]
+  Side[Side panel] --> Conversation[Conversation]
 ```
 
 Stored mockup: `development/mockups/app-layout.html`
 
 Desktop mockup:
 
-![Desktop layout with history, side panel, and conversation](development/mockups/app-layout-desktop.png)
+![Desktop layout with one side panel and conversation](development/mockups/app-layout-desktop.png)
 
 Smaller-screen mockup:
 
-![Smaller-screen layout with conversation and drawer buttons](development/mockups/app-layout-narrow.png)
+![Smaller-screen layout with conversation and one menu button](development/mockups/app-layout-narrow.png)
 
 ### Stack
 
@@ -138,8 +133,14 @@ Smaller-screen mockup:
 - The user posts queries and expects draft replies.
 - The user is not using the assistant as a fact-lookup chatbot.
 - Keep a conversation history list like ChatGPT.
+- **New conversation** is a button. Past conversations are a clickable list.
+- If the current conversation is empty, **New conversation** keeps that empty conversation.
+- The user can delete a conversation from the history list.
 - Opening or restarting the app starts a new conversation.
 - Previous conversations remain in the history list.
+- On an empty conversation, the query box starts in the middle of the workspace.
+- After the first message, the query box moves to the bottom.
+- **Generate reply** sits with the query box.
 
 ### Config
 

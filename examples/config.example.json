@@ -1,0 +1,9 @@
+{
+  "displayName": "Quill",
+  "greeting": "Hello",
+  "subtitle": "Paste a query. Review the draft. Copy and send it yourself.",
+  "queryLabel": "Query",
+  "sendLabel": "Generate reply",
+  "copyLabel": "Copy email",
+  "newConversationLabel": "New conversation"
+}

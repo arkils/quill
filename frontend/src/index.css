@@ -11,23 +11,317 @@ body {
   margin: 0;
 }
 
-.quill-side-tabs {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.quill-side-tabs .tabs__list-container,
-.quill-side-tabs .tabs__list {
-  width: 100%;
-}
-
-.quill-side-tabs .tabs__tab {
-  width: 100%;
-  justify-content: flex-start;
-}
-
 .switch {
   display: inline-flex;
   align-items: center;
+}
+
+.quill-side-panel {
+  display: grid;
+  grid-template-rows: 40% 60%;
+  height: 100%;
+  min-height: 0;
+}
+
+.quill-side-history,
+.quill-side-settings,
+.quill-history-list {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: none;
+}
+
+.quill-side-history::-webkit-scrollbar,
+.quill-side-settings::-webkit-scrollbar,
+.quill-history-list::-webkit-scrollbar {
+  display: none;
+}
+
+.quill-side-resize {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  width: 8px;
+  height: 100%;
+  cursor: col-resize;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.quill-side-resize::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  width: 3px;
+  height: 28px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--foreground) 28%, transparent);
+  transform: translateY(-50%);
+}
+
+.quill-side-resize:hover,
+.quill-side-resize:focus-visible {
+  background: color-mix(in oklab, var(--foreground) 16%, transparent);
+}
+
+.quill-icon {
+  display: block;
+  flex-shrink: 0;
+}
+
+.quill-action-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.quill-panel-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.quill-settings-heading {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.quill-settings-heading-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.quill-settings-summary {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quill-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--foreground) 8%, transparent);
+  padding: 2px 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.quill-chip.is-danger {
+  background: color-mix(in oklab, var(--danger) 16%, transparent);
+  color: var(--danger);
+}
+
+.quill-success {
+  color: var(--success, #17c964);
+  font-size: 13px;
+}
+
+.quill-source-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.quill-source-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.quill-history-item {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 8px;
+  overflow: hidden;
+  border-radius: 8px;
+  padding: 8px 10px;
+  white-space: normal;
+}
+
+.quill-history-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.quill-history-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quill-history-date {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+
+.quill-history-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  color: var(--muted);
+}
+
+.quill-thread {
+  align-items: stretch;
+}
+
+.quill-card {
+  min-width: 0;
+}
+
+.quill-card-query {
+  align-self: flex-end;
+  width: min(78%, 42rem);
+  margin-left: auto;
+  border-color: color-mix(in oklab, var(--accent, #006fee) 32%, var(--border));
+  background: color-mix(in oklab, var(--accent, #006fee) 16%, var(--surface));
+}
+
+.quill-card-question,
+.quill-card-draft {
+  align-self: flex-start;
+  margin-right: auto;
+}
+
+.quill-card-question {
+  width: min(78%, 42rem);
+  border-style: dashed;
+  border-color: color-mix(in oklab, var(--warning, #f5a524) 42%, var(--border));
+  background: color-mix(in oklab, var(--warning, #f5a524) 12%, var(--surface));
+}
+
+.quill-card-draft {
+  width: min(88%, 48rem);
+  border-color: color-mix(in oklab, var(--accent, #006fee) 28%, var(--border));
+  background: color-mix(in oklab, var(--foreground) 5%, var(--surface));
+}
+
+.quill-card-draft textarea {
+  overflow: hidden;
+  resize: none;
+  field-sizing: content;
+}
+
+@media (max-width: 960px) {
+  .quill-card-query,
+  .quill-card-question {
+    width: min(92%, 42rem);
+  }
+
+  .quill-card-draft {
+    width: min(96%, 48rem);
+  }
+}
+
+.quill-image-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.quill-image-preview img {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.quill-side-history {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 12px;
+}
+
+.quill-side-settings {
+  padding-top: 12px;
+}
+
+.quill-settings-accordion {
+  width: 100%;
+}
+
+.quill-history-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.quill-history-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px;
+  align-items: center;
+}
+
+.quill-history-item,
+.quill-history-delete {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.quill-history-item:hover {
+  background: color-mix(in oklab, var(--foreground) 8%, transparent);
+}
+
+.quill-history-item.is-active,
+.quill-history-item.is-active:hover {
+  background: color-mix(in oklab, var(--accent, #006fee) 18%, transparent);
+  box-shadow: inset 3px 0 0 var(--accent, #006fee);
+}
+
+.quill-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  padding: 16px;
+}
+
+.quill-composer.is-empty {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.quill-composer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.quill-composer-actions button[type='submit'] {
+  margin-left: auto;
 }

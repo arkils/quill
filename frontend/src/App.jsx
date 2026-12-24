@@ -1,43 +1,78 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
-  Alert,
+  Accordion,
   Button,
   Drawer,
   Label,
-  Spinner,
   Switch,
-  Tabs,
   useOverlayState,
   useTheme,
 } from '@heroui/react'
+import {
+  createConversation,
+  deleteConversation,
+  getConfig,
+  getConversation,
+  getHealth,
+  getKnowledge,
+  getTokenStatus,
+  listConversations,
+} from './api'
+import ConfigTab from './components/ConfigTab'
+import ConversationPanel from './components/ConversationPanel'
+import EmailTemplateTab from './components/EmailTemplateTab'
+import Icon, { ActionLabel } from './components/Icon'
+import KnowledgeTab from './components/KnowledgeTab'
+import ModelSetupTab from './components/ModelSetupTab'
+import ReplyLanguageTab from './components/ReplyLanguageTab'
 
-const TABS = [
-  {
-    id: 'knowledge',
-    label: 'Knowledge base',
-    empty: 'No knowledge sources yet.',
-  },
-  {
-    id: 'language',
-    label: 'My reply language',
-    empty: 'No reply language saved yet.',
-  },
-  {
-    id: 'template',
-    label: 'Email template',
-    empty: 'No email template saved yet.',
-  },
-  {
-    id: 'model',
-    label: 'Model setup',
-    empty: 'Model setup is empty. The API token is not saved yet.',
-  },
-  {
-    id: 'config',
-    label: 'Config',
-    empty: 'Config is empty. Greeting and labels are not saved yet.',
-  },
+const SETTINGS = [
+  { id: 'knowledge', label: 'Knowledge base', icon: 'knowledge' },
+  { id: 'language', label: 'My reply language', icon: 'language' },
+  { id: 'template', label: 'Email template', icon: 'template' },
+  { id: 'model', label: 'Model setup', icon: 'model' },
+  { id: 'config', label: 'Config', icon: 'config' },
 ]
+
+function shortDate(value) {
+  if (!value) {
+    return ''
+  }
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) {
+    return ''
+  }
+  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+}
+
+const MIN_PANEL_WIDTH = 384
+const PANEL_WIDTH_KEY = 'quill-panel-width'
+const SETTINGS_EXPANDED_KEY = 'quill-settings-expanded'
+const SETTINGS_IDS = new Set(SETTINGS.map((section) => section.id))
+
+function readExpandedSettings() {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(SETTINGS_EXPANDED_KEY) || 'null')
+    if (Array.isArray(saved)) {
+      return new Set(saved.filter((id) => SETTINGS_IDS.has(id)))
+    }
+  } catch {
+    return new Set()
+  }
+  return new Set()
+}
+
+function readPanelWidth() {
+  const saved = Number(window.localStorage.getItem(PANEL_WIDTH_KEY))
+  if (Number.isFinite(saved) && saved >= MIN_PANEL_WIDTH) {
+    return saved
+  }
+  return MIN_PANEL_WIDTH
+}
+
+function maxPanelWidth() {
+  return Math.max(MIN_PANEL_WIDTH, Math.min(640, Math.round(window.innerWidth * 0.5)))
+}
 
 function useIsNarrow() {
   const [isNarrow, setIsNarrow] = useState(() =>
@@ -73,175 +108,378 @@ function ThemeToggle() {
   )
 }
 
-function EmptyState({ title, detail }) {
-  return (
-    <div className="rounded-xl border border-dashed border-border px-4 py-6">
-      <p className="font-medium">{title}</p>
-      <p className="mt-1 text-sm text-muted">{detail}</p>
-    </div>
-  )
-}
+function HistoryPanel({
+  config,
+  conversations,
+  activeId,
+  onNewConversation,
+  onOpenConversation,
+  onDeleteConversation,
+}) {
+  const historyItems = conversations.filter((item) => !item.empty)
 
-function HistoryPanel() {
   return (
     <div className="flex h-full flex-col gap-3">
       <div>
-        <p className="text-lg font-semibold">Quill</p>
-        <p className="text-sm text-muted">History</p>
+        <p className="text-lg font-semibold">{config?.displayName || 'Quill'}</p>
+        <p className="quill-panel-heading text-sm text-muted">
+          <Icon name="history" size={20} />
+          History
+        </p>
       </div>
-      <Button fullWidth>New conversation</Button>
-      <EmptyState
-        title="No conversations yet"
-        detail="Past chats will appear here. Opening the app starts a new conversation."
-      />
-    </div>
-  )
-}
-
-function SidePanel() {
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-3">
-      <p className="text-sm text-muted">Side panel</p>
-      <Tabs
-        className="quill-side-tabs flex min-h-0 w-full flex-1 flex-col"
-        orientation="vertical"
-        align="start"
-        defaultSelectedKey="knowledge"
-      >
-        <Tabs.ListContainer>
-          <Tabs.List aria-label="Settings" className="w-full">
-            {TABS.map((tab) => (
-              <Tabs.Tab key={tab.id} id={tab.id}>
-                {tab.label}
-              </Tabs.Tab>
-            ))}
-          </Tabs.List>
-        </Tabs.ListContainer>
-        {TABS.map((tab) => (
-          <Tabs.Panel key={tab.id} id={tab.id} className="pt-3">
-            <EmptyState title={tab.label} detail={tab.empty} />
-          </Tabs.Panel>
-        ))}
-      </Tabs>
-    </div>
-  )
-}
-
-function ConversationPanel({ status, showThemeToggle }) {
-  return (
-    <section className="flex min-h-0 flex-1 flex-col">
-      <header className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Hello</h1>
-          <p className="text-sm text-muted">
-            Paste a query. Review the draft. Copy and send it yourself.
+      <Button fullWidth onPress={onNewConversation}>
+        <ActionLabel icon="plus">
+          {config?.newConversationLabel || 'New conversation'}
+        </ActionLabel>
+      </Button>
+      {historyItems.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-border px-4 py-6">
+          <p className="font-medium">No conversations yet</p>
+          <p className="mt-1 text-sm text-muted">
+            Past chats will appear here. Opening the app starts a new conversation.
           </p>
         </div>
-        {showThemeToggle ? <ThemeToggle /> : null}
-      </header>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 p-5">
-        {status === 'loading' ? (
-          <div className="flex items-center gap-3 rounded-xl border border-border px-4 py-6">
-            <Spinner />
-            <p>Loading the workspace…</p>
-          </div>
-        ) : null}
-        {status === 'error' ? (
-          <Alert status="danger">
-            <Alert.Indicator />
-            <Alert.Content>
-              <Alert.Title>Could not reach the local API</Alert.Title>
-              <Alert.Description>
-                Start Quill with the local start script, then refresh this page.
-              </Alert.Description>
-            </Alert.Content>
-          </Alert>
-        ) : null}
-        {status === 'ready' ? (
-          <EmptyState
-            title="No query yet"
-            detail="The conversation stays here while you change settings. Paste a query to draft a reply."
-          />
-        ) : null}
-      </div>
-    </section>
+      ) : (
+        <ul className="quill-history-list min-h-0 flex-1">
+          {historyItems.map((item) => (
+            <li key={item.id}>
+              <button
+                type="button"
+                className={
+                  item.id === activeId
+                    ? 'quill-history-item is-active'
+                    : 'quill-history-item'
+                }
+                onClick={() => onOpenConversation(item.id)}
+              >
+                <Icon name="chat" />
+                <span className="quill-history-copy">
+                  <span className="quill-history-title">{item.title}</span>
+                  <span className="quill-history-date">
+                    {shortDate(item.updatedAt || item.createdAt)}
+                  </span>
+                </span>
+              </button>
+              <button
+                type="button"
+                className="quill-history-delete"
+                aria-label="Delete"
+                onClick={() => onDeleteConversation(item.id)}
+              >
+                <Icon name="trash" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 
-function App() {
+function SettingsSections({ onConfigSaved, onTokenSaved }) {
+  const [knowledgeSummary, setKnowledgeSummary] = useState('Loading sources…')
+  const [expandedKeys, setExpandedKeys] = useState(readExpandedSettings)
+
+  async function refreshKnowledgeSummary() {
+    const knowledge = await getKnowledge()
+    const sourceCount = knowledge.sources.length
+    setKnowledgeSummary(
+      sourceCount === 0
+        ? 'No sources yet'
+        : `${sourceCount} source${sourceCount === 1 ? '' : 's'}`,
+    )
+  }
+
+  useEffect(() => {
+    refreshKnowledgeSummary().catch(() => {})
+  }, [])
+
+  function handleExpandedChange(keys) {
+    const next = new Set(keys)
+    setExpandedKeys(next)
+    window.localStorage.setItem(SETTINGS_EXPANDED_KEY, JSON.stringify([...next]))
+  }
+
+  const panels = {
+    knowledge: <KnowledgeTab onChanged={refreshKnowledgeSummary} />,
+    language: <ReplyLanguageTab />,
+    template: <EmailTemplateTab />,
+    model: <ModelSetupTab onSaved={onTokenSaved} />,
+    config: <ConfigTab onSaved={onConfigSaved} />,
+  }
+
+  return (
+    <Accordion
+      allowsMultipleExpanded
+      className="quill-settings-accordion"
+      expandedKeys={expandedKeys}
+      onExpandedChange={handleExpandedChange}
+    >
+      {SETTINGS.map((section) => (
+        <Accordion.Item key={section.id} id={section.id}>
+          <Accordion.Heading>
+            <Accordion.Trigger>
+              <span className="quill-settings-heading">
+                <Icon name={section.icon} />
+                <span className="quill-settings-heading-text">
+                  <span>{section.label}</span>
+                  {section.id === 'knowledge' ? (
+                    <span className="quill-settings-summary">
+                      {knowledgeSummary}
+                    </span>
+                  ) : null}
+                </span>
+              </span>
+              <Accordion.Indicator />
+            </Accordion.Trigger>
+          </Accordion.Heading>
+          <Accordion.Panel>
+            <Accordion.Body>{panels[section.id]}</Accordion.Body>
+          </Accordion.Panel>
+        </Accordion.Item>
+      ))}
+    </Accordion>
+  )
+}
+
+function SidePanel({
+  history,
+  onConfigSaved,
+  onTokenSaved,
+}) {
+  return (
+    <div className="quill-side-panel">
+      <div className="quill-side-history">{history}</div>
+      <div className="quill-side-settings">
+        <p className="quill-panel-heading mb-2 text-sm text-muted">
+          <Icon name="settings" size={20} />
+          Settings
+        </p>
+        <SettingsSections
+          onConfigSaved={onConfigSaved}
+          onTokenSaved={onTokenSaved}
+        />
+      </div>
+    </div>
+  )
+}
+
+export default function App() {
   const isNarrow = useIsNarrow()
-  const historyDrawer = useOverlayState()
-  const settingsDrawer = useOverlayState()
+  const panelDrawer = useOverlayState()
   const [status, setStatus] = useState('loading')
+  const [config, setConfig] = useState(null)
+  const [setupIncomplete, setSetupIncomplete] = useState(false)
+  const [conversations, setConversations] = useState([])
+  const [conversation, setConversation] = useState(null)
+  const [composerReset, setComposerReset] = useState(0)
+  const [panelWidth, setPanelWidth] = useState(readPanelWidth)
+  const panelWidthRef = useRef(panelWidth)
+  const resizingRef = useRef(false)
+  const resizeHandleRef = useRef(null)
+
+  useEffect(() => {
+    panelWidthRef.current = panelWidth
+  }, [panelWidth])
+
+  function startPanelResize(event) {
+    if (resizingRef.current) {
+      return
+    }
+    resizingRef.current = true
+    event.preventDefault()
+    const startX = event.clientX
+    const startWidth = panelWidthRef.current
+
+    function onMove(moveEvent) {
+      const next = Math.min(
+        Math.max(startWidth + (moveEvent.clientX - startX), MIN_PANEL_WIDTH),
+        maxPanelWidth(),
+      )
+      panelWidthRef.current = next
+      setPanelWidth(next)
+    }
+
+    function onUp() {
+      resizingRef.current = false
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+      window.localStorage.setItem(PANEL_WIDTH_KEY, String(panelWidthRef.current))
+    }
+
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+  }
+
+  useEffect(() => {
+    const handle = resizeHandleRef.current
+    if (!handle || isNarrow) {
+      return undefined
+    }
+    handle.addEventListener('pointerdown', startPanelResize)
+    handle.addEventListener('mousedown', startPanelResize)
+    return () => {
+      handle.removeEventListener('pointerdown', startPanelResize)
+      handle.removeEventListener('mousedown', startPanelResize)
+    }
+  }, [isNarrow])
+
+  async function refreshHistory() {
+    const data = await listConversations()
+    setConversations(data.conversations)
+  }
+
+  async function startNewConversation() {
+    setComposerReset((value) => value + 1)
+    panelDrawer.close()
+    if (conversation && (conversation.messages || []).length === 0) {
+      return
+    }
+    const created = await createConversation()
+    setConversation(created)
+    await refreshHistory()
+  }
+
+  async function removeConversation(id) {
+    await deleteConversation(id)
+    const listed = await listConversations()
+    setConversations(listed.conversations)
+    if (conversation?.id !== id) {
+      return
+    }
+    const emptyCurrent = listed.conversations.find((item) => item.empty)
+    if (emptyCurrent) {
+      setConversation(await getConversation(emptyCurrent.id))
+      return
+    }
+    const created = await createConversation()
+    setConversation(created)
+    await refreshHistory()
+  }
 
   useEffect(() => {
     let cancelled = false
 
-    fetch('http://127.0.0.1:8000/health')
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error('Health check failed')
+    async function boot() {
+      try {
+        await getHealth()
+        const [loadedConfig, tokenStatus] = await Promise.all([
+          getConfig(),
+          getTokenStatus(),
+        ])
+        if (cancelled) {
+          return
         }
-        return response.json()
-      })
-      .then(() => {
+        setConfig(loadedConfig)
+        setSetupIncomplete(tokenStatus.setupIncomplete)
+        const listed = await listConversations()
+        const latest = listed.conversations[0]
+        if (latest) {
+          const full = await getConversation(latest.id)
+          if (full.messages.length === 0) {
+            setConversation(full)
+            setConversations(listed.conversations)
+          } else {
+            await startNewConversation()
+          }
+        } else {
+          await startNewConversation()
+        }
         if (!cancelled) {
           setStatus('ready')
         }
-      })
-      .catch(() => {
+      } catch {
         if (!cancelled) {
           setStatus('error')
         }
-      })
+      }
+    }
 
+    boot()
     return () => {
       cancelled = true
     }
   }, [])
 
+  const history = (
+    <HistoryPanel
+      config={config}
+      conversations={conversations}
+      activeId={conversation?.id}
+      onNewConversation={startNewConversation}
+      onOpenConversation={async (id) => {
+        const loaded = await getConversation(id)
+        setConversation(loaded)
+        panelDrawer.close()
+      }}
+      onDeleteConversation={removeConversation}
+    />
+  )
+
+  const side = (
+    <SidePanel
+      history={history}
+      onConfigSaved={setConfig}
+      onTokenSaved={(tokenStatus) =>
+        setSetupIncomplete(tokenStatus.setupIncomplete)
+      }
+    />
+  )
+
+  const workspace = (
+    <ConversationPanel
+      status={status}
+      showThemeToggle={!isNarrow}
+      themeToggle={<ThemeToggle />}
+      config={config}
+      conversation={conversation}
+      composerReset={composerReset}
+      setupIncomplete={setupIncomplete}
+      onConversationChange={(next) => {
+        setConversation(next)
+        setConversations((current) =>
+          current.map((item) =>
+            item.id === next.id
+              ? {
+                  ...item,
+                  title: next.title,
+                  empty: (next.messages || []).length === 0,
+                }
+              : item,
+          ),
+        )
+      }}
+    />
+  )
+
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="h-screen overflow-hidden bg-background text-foreground">
       {isNarrow ? (
-        <div className="flex min-h-screen flex-col">
+        <div className="flex h-screen flex-col">
           <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-            <p className="font-semibold">Quill</p>
+            <p className="font-semibold">{config?.displayName || 'Quill'}</p>
             <div className="flex items-center gap-2">
               <ThemeToggle />
-              <Button variant="secondary" onPress={historyDrawer.open}>
-                History
-              </Button>
-              <Button variant="secondary" onPress={settingsDrawer.open}>
-                Settings
+              <Button variant="secondary" onPress={panelDrawer.open}>
+                <ActionLabel icon="menu">Menu</ActionLabel>
               </Button>
             </div>
           </div>
-          <ConversationPanel status={status} />
-          <Drawer state={historyDrawer}>
+          {workspace}
+          <Drawer state={panelDrawer}>
             <Drawer.Backdrop>
               <Drawer.Content placement="left">
-                <Drawer.Dialog>
+                <Drawer.Dialog className="h-full">
                   <Drawer.CloseTrigger />
                   <Drawer.Header>
-                    <Drawer.Heading>History</Drawer.Heading>
+                    <Drawer.Heading>Menu</Drawer.Heading>
                   </Drawer.Header>
-                  <Drawer.Body>
-                    <HistoryPanel />
-                  </Drawer.Body>
-                </Drawer.Dialog>
-              </Drawer.Content>
-            </Drawer.Backdrop>
-          </Drawer>
-          <Drawer state={settingsDrawer}>
-            <Drawer.Backdrop>
-              <Drawer.Content placement="right">
-                <Drawer.Dialog>
-                  <Drawer.CloseTrigger />
-                  <Drawer.Header>
-                    <Drawer.Heading>Settings</Drawer.Heading>
-                  </Drawer.Header>
-                  <Drawer.Body>
-                    <SidePanel />
+                  <Drawer.Body className="min-h-0 flex-1 overflow-hidden p-0">
+                    {side}
                   </Drawer.Body>
                 </Drawer.Dialog>
               </Drawer.Content>
@@ -249,18 +487,22 @@ function App() {
           </Drawer>
         </div>
       ) : (
-        <div className="grid min-h-screen grid-cols-[220px_340px_minmax(0,1fr)]">
-          <aside className="border-r border-border bg-surface p-4">
-            <HistoryPanel />
+        <div
+          className="grid h-screen"
+          style={{ gridTemplateColumns: `${panelWidth}px minmax(0, 1fr)` }}
+        >
+          <aside className="relative min-h-0 overflow-hidden border-r border-border bg-surface p-4">
+            {side}
+            <button
+              ref={resizeHandleRef}
+              type="button"
+              className="quill-side-resize"
+              aria-label="Resize side panel"
+            />
           </aside>
-          <aside className="border-r border-border bg-surface p-4">
-            <SidePanel />
-          </aside>
-          <ConversationPanel status={status} showThemeToggle />
+          {workspace}
         </div>
       )}
     </div>
   )
 }
-
-export default App

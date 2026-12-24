@@ -85,7 +85,12 @@ Keep the UI simple.
 
 The app has a dark mode toggle. The choice stays on the local machine.
 
-Left side panel with tabs:
+One left side panel, split into two sections on a full-screen view:
+
+- The top 40% is conversation history. If there are more chats, that section keeps its own scroll.
+- The bottom 60% is settings. Knowledge base, My reply language, Email template, Model setup, and Config are collapsible headings. Opening a heading shows that full settings view. Several headings can stay open at once. The settings section grows vertically and scrolls on its own.
+
+Settings sections:
 
 1. Knowledge base
    - The user can add knowledge in three ways:
@@ -95,6 +100,8 @@ Left side panel with tabs:
    - Supported document types: PDF, Excel (`.xlsx`, `.xls`), Word (`.docx`, `.doc`), and plain text
    - Each plain-text paste is saved as a new dated note
    - A saved plain-text note can be edited
+   - Document upload is a visible action in the Knowledge base section
+   - Knowledge base actions use one consistent button placement
    - Show the current knowledge sources
    - Every added source stays in the list until the user deletes it
    - The user can delete an older knowledge source
@@ -104,7 +111,7 @@ Left side panel with tabs:
    - If a website cannot be re-read, the app keeps using the older knowledge for that website
    - If some pages of a website can be read and others cannot, the app keeps the fresh knowledge for the pages it could read and keeps the older knowledge for the failed pages
    - If a website or any of its pages cannot be re-read, the knowledge list shows an error message in front of that URL saying it failed to read
-   - If a new website has no older copy and the scan fails, mark the website scan as failed and show that in the Knowledge base tab
+   - If a new website has no older copy and the scan fails, mark the website scan as failed and show that in the Knowledge base section
    - Newly added sources are unused for answers until knowledge is updated
    - If an older source is kept and a newer version is added, the newer source is the source of truth when the two disagree
    - Recency uses date added, date edited, and date last successfully read
@@ -119,7 +126,7 @@ Left side panel with tabs:
 3. Email template
    - A well-defined Markdown file describing reply structure, such as greeting, body, and closing
    - Creating that Markdown file from sample emails will be done separately
-   - In the app, this tab is for viewing and replacing the Markdown file
+   - In the app, this section is for viewing and replacing the Markdown file
 
 4. Model setup
    - The user can enter and save the OpenAI API token
@@ -137,12 +144,16 @@ Center workspace:
 - The user posts queries and expects draft replies
 - The user is not using the assistant as a fact-lookup chatbot
 - Conversation history list, like ChatGPT
+- **New conversation** is a button. Past conversations are a clickable list, not buttons
+- If the current conversation is empty, **New conversation** keeps that empty conversation
+- The user can delete a conversation from the history list
 - Opening or restarting the app starts a new conversation
 - Previous conversations stay in the history list
 - Conversation area for the query, clarifying questions, follow-up messages, and suggested reply
-- Bottom bar to paste the email or question
+- On an empty conversation, the query box starts in the middle of the workspace, like ChatGPT
+- After the first message, the query box moves to the bottom
 - Ability to attach an image to the query
-- Generate / send action
+- Generate / send action sits with the query box
 - The suggested reply can be edited in the app before the user copies it
 - Copy places a formatted email on the clipboard
 
@@ -200,7 +211,7 @@ When the user clicks **Update knowledge**, the app refreshes answers from every 
 1. Save new documents, website URLs, and plain-text notes locally
 2. Re-read all publicly available pages on each saved website’s domain, skipping login pages. If a page read succeeds, replace that page’s local copy with the knowledge extracted from the fresh read.
 3. If a website or some of its pages cannot be re-read, keep the older knowledge for the failed pages and show an error message in front of that URL in the knowledge list.
-4. If a new website has no older copy and the scan fails, mark the website scan as failed and show that in the Knowledge base tab.
+4. If a new website has no older copy and the scan fails, mark the website scan as failed and show that in the Knowledge base section.
 5. Read the current documents, website copies, and notes
 6. Replace the search copy with a fresh build from those sources
 
@@ -253,7 +264,7 @@ Confirmed for the first version:
 - The first version speaks to OpenAI.
 - The product stays structured around model capabilities, so a later provider can be added without rewriting the reply workflow.
 - OpenAI is the preferred default.
-- The user saves the OpenAI API token in the Model setup tab.
+- The user saves the OpenAI API token in the Model setup section.
 - For the first version, model names stay as built-in OpenAI defaults. The user does not choose model names in the UI.
 - Built-in defaults cover reply writing, screenshot reading, reply-language updates, and knowledge-search embeddings.
 - The token stays local and out of git.
@@ -284,14 +295,14 @@ Confirmed: build in two slices.
 UI first. If a function is not available yet, mock it.
 
 - Local web app
-- Side panel with knowledge, reply language, email template, model setup, and config
+- One side panel: history in the top 40%, collapsible settings in the bottom 60%
 - Center chat bar for text plus optional image
 - Conversation history list
 - Two-way conversation area that can show follow-up messages, clarifying questions, and an editable suggested reply
 - Knowledge sources: document upload, public website URL, plain-text notes, source list, edit note, delete, URL read errors, and **Update knowledge** as UI actions
 - Reply language Markdown that can be viewed and updated from a text instruction
 - Email template Markdown that can be viewed and replaced
-- Model setup tab for the OpenAI API token
+- Model setup section for the OpenAI API token
 - Config page for greeting and labels
 - Suggested reply area that can show a mock response
 - Copy as a formatted email
@@ -324,12 +335,18 @@ Confirmed:
 
 - A website source uses all publicly available pages on that website’s domain
 - Login pages are skipped
-- If a new website scan fails and there is no older copy, mark the scan as failed in the Knowledge base tab
+- If a new website scan fails and there is no older copy, mark the scan as failed in the Knowledge base section
 - Recency uses date added, date edited, and date last successfully read
 - The chat is two-way: the user posts queries and expects draft replies
 - The app keeps a conversation history list like ChatGPT
+- **New conversation** is a button. Past conversations are a clickable list
+- If the current conversation is empty, **New conversation** keeps that empty conversation
+- The user can delete a conversation from the history list
 - Opening or restarting the app starts a new conversation
 - Previous conversations stay in the history list
+- On an empty conversation, the query box starts in the middle of the workspace
+- After the first message, the query box moves to the bottom
+- Generate / send sits with the query box
 - **Update knowledge** always re-reads each saved public website
 - The app keeps a local copy of the knowledge extracted from that fresh read
 - If a website cannot be re-read, the app keeps using the older knowledge for that website
