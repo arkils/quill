@@ -1,0 +1,33 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+}
+
+.quill-side-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.quill-side-tabs .tabs__list-container,
+.quill-side-tabs .tabs__list {
+  width: 100%;
+}
+
+.quill-side-tabs .tabs__tab {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+}

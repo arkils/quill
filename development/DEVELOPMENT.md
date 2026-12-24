@@ -80,4 +80,4 @@ Collect remaining bugs, fix them, and confirm the product against intent.
 
 ## Current status
 
-Stories are proposed. Stage 1 is waiting for confirmation. Implementation has not started.
+Stage 1 is confirmed and closed. S1.1, S1.2, and S1.3 are done. Slice 1 UI stories remain proposed. Stage 2 has not started.

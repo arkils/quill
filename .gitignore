@@ -1,1 +1,24 @@
 .DS_Store
+
+# Local secrets and user data
+.env
+.env.*
+*.pem
+token
+tokens
+
+# Python
+backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Generated local indexes and uploads if they ever land in the repo
+data/
+uploads/
+*.sqlite
+*.sqlite3

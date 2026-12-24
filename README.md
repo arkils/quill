@@ -10,7 +10,27 @@ The product is generic. Any user can run it and customize greeting, labels, repl
 
 ## Status
 
-Product intent, architecture, the architecture diagram, the UI library, and the screen layout are saved. Application implementation has not started.
+Stage 1 is confirmed and closed. Slice 1 UI stories are still proposed. Stage 2 has not started.
+
+## Local run
+
+Quill needs Node.js and Python 3. Full setup steps are in the [onboarding guide](ONBOARDING.md).
+
+On Mac:
+
+```sh
+./start.sh
+```
+
+On Windows:
+
+```powershell
+.\start.ps1
+```
+
+Then open http://127.0.0.1:5173. The API health check is http://127.0.0.1:8000/health.
+
+The start scripts create a local Python environment, install dependencies if needed, and start the React UI and FastAPI together.
 
 ## Documentation
 
@@ -18,6 +38,7 @@ These files are the source of truth. GitHub renders the Markdown, the Mermaid di
 
 - [Product intent](INTENT.md)
 - [Architecture](ARCHITECTURE.md)
+- [Onboarding guide](ONBOARDING.md)
 - [Screen layout mockup](development/mockups/app-layout.html)
 - [Mockup notes](development/mockups/README.md)
 - [Development index](development/DEVELOPMENT.md)
@@ -86,7 +107,7 @@ Sample names and messages in the mockup are illustrative.
 
 ## Development
 
-Delivery stages and stories are indexed in [development/DEVELOPMENT.md](development/DEVELOPMENT.md). Stories are proposed. Stage 1 is waiting for confirmation.
+Delivery stages and stories are indexed in [development/DEVELOPMENT.md](development/DEVELOPMENT.md). Stage 1 is confirmed and closed. Slice 1 UI stories remain proposed. Stage 2 has not started.
 
 ## License
 

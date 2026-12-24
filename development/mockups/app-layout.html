@@ -132,6 +132,7 @@ Closing</pre>
           <button type="button" id="show-history">History</button>
           <button type="button" id="show-side">Settings</button>
         </div>
+        <button type="button" id="theme-toggle">Dark mode</button>
         <div class="status">Setup incomplete</div>
       </header>
       <section class="chat">
@@ -181,6 +182,11 @@ Closing</pre>
       document.getElementById("side").classList.toggle("open");
     });
     document.getElementById("composer").addEventListener("submit", (event) => event.preventDefault());
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+      const dark = document.documentElement.style.colorScheme !== "dark";
+      document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      document.getElementById("theme-toggle").textContent = dark ? "Light mode" : "Dark mode";
+    });
   </script>
 </body>
 </html>

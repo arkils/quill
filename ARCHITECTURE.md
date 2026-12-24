@@ -44,6 +44,8 @@ The conversation stays visible while the user changes knowledge, language, templ
 
 On smaller screens, the conversation is the default screen. History and the side panel open as drawers.
 
+A dark mode toggle is visible in the layout. HeroUI applies the light or dark theme. The choice is stored locally in the browser.
+
 ```mermaid
 flowchart LR
   History[History] --> Side[Side panel]

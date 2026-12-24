@@ -83,6 +83,8 @@ Mailbox access was considered and dropped for the first version. Users will past
 
 Keep the UI simple.
 
+The app has a dark mode toggle. The choice stays on the local machine.
+
 Left side panel with tabs:
 
 1. Knowledge base
