@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quill layout</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f6f3ee, #171614);
+      --surface: light-dark(#fffdf9, #24221e);
+      --ink: light-dark(#1d1a16, #f4efe7);
+      --muted: light-dark(#6d665d, #b7aea2);
+      --line: light-dark(#e2d9cc, #3b372f);
+      --accent: light-dark(#006fee, #3b82f6);
+      --accent-ink: #ffffff;
+      --error: light-dark(#c20e4d, #f31260);
+      --user: light-dark(#f1ece4, #2d2a25);
+      font: 14px/1.45 ui-sans-serif, system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); }
+    .app { display: grid; grid-template-columns: 220px 280px minmax(0, 1fr); min-height: 100vh; }
+    .history, .side { background: var(--surface); border-right: 1px solid var(--line); padding: 16px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .brand { font-size: 18px; font-weight: 650; }
+    .label, .muted, .role, .sub { color: var(--muted); font-size: 12px; }
+    button, .file {
+      border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+      border-radius: 12px; padding: 8px 12px; text-align: left; cursor: pointer;
+    }
+    .primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .active { outline: 2px solid var(--accent); }
+    .main { min-width: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+    .top { display: flex; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); background: var(--surface); }
+    .hello { font-size: 22px; font-weight: 650; }
+    .status { color: var(--error); font-size: 12px; }
+    .chat { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 12px; padding: 16px 20px; }
+    .thread { display: grid; gap: 10px; align-content: start; }
+    .msg { border-radius: 14px; padding: 12px 14px; }
+    .user { background: var(--user); }
+    .assistant, .draft { background: var(--surface); border: 1px solid var(--line); }
+    .draft-body { outline: none; }
+    .row, .head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .head { justify-content: space-between; margin-bottom: 12px; }
+    input, textarea {
+      width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px;
+      background: var(--bg); color: var(--ink);
+    }
+    .field { display: grid; gap: 6px; margin-bottom: 10px; }
+    .sources { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+    .sources li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+    .error { color: var(--error); font-size: 12px; }
+    pre { white-space: pre-wrap; margin: 0 0 12px; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--bg); }
+    .file input { display: none; }
+    .composer { display: grid; gap: 8px; }
+    .drawers { display: none; }
+    @media (max-width: 960px) {
+      .app { grid-template-columns: 1fr; }
+      .history, .side { display: none; }
+      .history.open, .side.open { display: flex; border-right: 0; border-bottom: 1px solid var(--line); }
+      .drawers { display: flex; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="history" id="history">
+      <div class="brand">Quill</div>
+      <button class="primary" type="button">New conversation</button>
+      <div class="label">History</div>
+      <button class="active" type="button">Application deadline query</button>
+      <button type="button">Deposit payment question</button>
+      <button type="button">Offer letter follow-up</button>
+    </aside>
+    <aside class="side" id="side">
+      <div class="label">Side panel</div>
+      <button class="tab active" type="button" data-panel="knowledge">Knowledge base</button>
+      <button class="tab" type="button" data-panel="language">My reply language</button>
+      <button class="tab" type="button" data-panel="template">Email template</button>
+      <button class="tab" type="button" data-panel="model">Model setup</button>
+      <button class="tab" type="button" data-panel="config">Config</button>
+      <section class="panel" data-panel="knowledge">
+        <div class="head"><strong>Knowledge base</strong><button class="primary" type="button">Update knowledge</button></div>
+        <div class="row">
+          <label class="file">Upload documents<input type="file" multiple></label>
+          <input type="url" placeholder="https://www.example.edu">
+          <button type="button">Add URL</button>
+        </div>
+        <textarea rows="3" placeholder="Paste a team note or update"></textarea>
+        <button type="button">Save note</button>
+        <ul class="sources">
+          <li><span>admissions-guide.pdf</span><span class="muted">PDF</span><button type="button">Delete</button></li>
+          <li><span>https://www.example.edu</span><span class="error">Failed to read</span><button type="button">Delete</button></li>
+          <li><span>Team note</span><span class="muted">Plain text</span><button type="button">Edit</button></li>
+        </ul>
+      </section>
+      <section class="panel" data-panel="language" hidden>
+        <strong>My reply language</strong>
+        <pre>Keep replies clear and polite.
+Use short paragraphs.
+Do not invent missing facts.</pre>
+        <input type="text" placeholder="From now on keep the language more polite">
+        <button class="primary" type="button">Update language</button>
+      </section>
+      <section class="panel" data-panel="template" hidden>
+        <strong>Email template</strong>
+        <pre>Greeting
+Body
+Closing</pre>
+        <button type="button">Replace template</button>
+      </section>
+      <section class="panel" data-panel="model" hidden>
+        <strong>Model setup</strong>
+        <label class="field">OpenAI API token<input type="password" placeholder="Paste token"></label>
+        <button class="primary" type="button">Save token</button>
+        <p class="muted">Model names stay as built-in defaults.</p>
+      </section>
+      <section class="panel" data-panel="config" hidden>
+        <strong>Config</strong>
+        <label class="field">Display name<input type="text" value="Alex"></label>
+        <label class="field">Greeting<input type="text" value="Hello"></label>
+        <button class="primary" type="button">Save config</button>
+      </section>
+    </aside>
+    <main class="main">
+      <header class="top">
+        <div>
+          <div class="hello">Hello</div>
+          <div class="sub">Paste a query. Review the draft. Copy and send it yourself.</div>
+        </div>
+        <div class="row drawers">
+          <button type="button" id="show-history">History</button>
+          <button type="button" id="show-side">Settings</button>
+        </div>
+        <div class="status">Setup incomplete</div>
+      </header>
+      <section class="chat">
+        <div class="thread">
+          <article class="msg user">
+            <div class="role">Query</div>
+            <p>Please confirm whether the application deposit has been received and what the next step is.</p>
+          </article>
+          <article class="msg assistant">
+            <div class="role">Assistant</div>
+            <p>I could not find a payment confirmation in the attached screenshot or the knowledge base. Can you share the application reference?</p>
+          </article>
+          <article class="msg draft">
+            <div class="role">Suggested reply</div>
+            <div class="draft-body" contenteditable="true">
+              <p>Hello,</p>
+              <p>Thank you for your email. I could not confirm the deposit from the information available. Please send the application reference so I can check the current status.</p>
+              <p>Kind regards</p>
+            </div>
+            <div class="row"><button class="primary" type="button">Copy email</button></div>
+          </article>
+        </div>
+        <form class="composer" id="composer">
+          <textarea rows="2" placeholder="Paste the email or question"></textarea>
+          <div class="row">
+            <label class="file">Attach image<input type="file" accept="image/*"></label>
+            <button class="primary" type="submit">Generate reply</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+  <script>
+    const tabs = document.querySelectorAll(".tab");
+    const panels = document.querySelectorAll(".panel");
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const id = tab.dataset.panel;
+        tabs.forEach((item) => item.classList.toggle("active", item === tab));
+        panels.forEach((panel) => { panel.hidden = panel.dataset.panel !== id; });
+      });
+    });
+    document.getElementById("show-history").addEventListener("click", () => {
+      document.getElementById("history").classList.toggle("open");
+    });
+    document.getElementById("show-side").addEventListener("click", () => {
+      document.getElementById("side").classList.toggle("open");
+    });
+    document.getElementById("composer").addEventListener("submit", (event) => event.preventDefault());
+  </script>
+</body>
+</html>
