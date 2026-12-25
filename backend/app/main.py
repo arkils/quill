@@ -1,8 +1,12 @@
+import json
+
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from app import storage
+from app import models, search, storage, update_job
+from app.reply_graph import run_reply
 
 app = FastAPI(title="Quill")
 
@@ -42,6 +46,14 @@ class ConversationPayload(BaseModel):
     messages: list = Field(default_factory=list)
 
 
+class ReplyPayload(BaseModel):
+    conversationId: str
+    query: str = ""
+    imageName: str | None = None
+    imageBase64: str | None = None
+    imageType: str | None = None
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -60,6 +72,16 @@ def put_config(payload: ConfigPayload):
 @app.get("/token")
 def get_token():
     return storage.token_status()
+
+
+@app.get("/model")
+def get_model():
+    return models.model_defaults()
+
+
+@app.post("/model/check")
+def post_model_check():
+    return models.check_openai()
 
 
 @app.put("/token")
@@ -81,7 +103,14 @@ def put_reply_language(payload: TextPayload):
 def post_reply_language_instruction(payload: TextPayload):
     if not payload.text.strip():
         raise HTTPException(status_code=400, detail="Instruction is required")
-    return {"text": storage.apply_language_instruction(payload.text)}
+    try:
+        return {"text": storage.apply_language_instruction(payload.text)}
+    except RuntimeError as error:
+        if str(error) == "Setup incomplete":
+            raise HTTPException(status_code=503, detail="Setup incomplete") from error
+        raise HTTPException(status_code=502, detail="Could not update reply language") from error
+    except Exception as error:
+        raise HTTPException(status_code=502, detail="Could not update reply language") from error
 
 
 @app.get("/email-template")
@@ -131,7 +160,17 @@ def delete_knowledge(source_id: str):
 
 @app.post("/knowledge/update")
 def post_knowledge_update():
-    return storage.mock_update_knowledge()
+    return update_job.start_update()
+
+
+@app.get("/knowledge/update")
+def get_knowledge_update():
+    return update_job.current_status()
+
+
+@app.get("/knowledge/search")
+def get_knowledge_search(q: str = ""):
+    return {"results": search.search(q), "index": search.index_status()}
 
 
 @app.get("/conversations")
@@ -170,6 +209,41 @@ def put_conversation(conversation_id: str, payload: ConversationPayload):
     if not conversation:
         raise HTTPException(status_code=404, detail="Conversation not found")
     return conversation
+
+
+@app.post("/reply")
+def post_reply(payload: ReplyPayload):
+    conversation = storage.get_conversation(payload.conversationId)
+    if not conversation:
+        raise HTTPException(status_code=404, detail="Conversation not found")
+
+    def events():
+        try:
+            history = list(conversation.get("messages") or [])
+            if payload.query and (
+                not history
+                or history[-1].get("role") != "user"
+                or (history[-1].get("text") or "") != payload.query
+            ):
+                history.append(
+                    {
+                        "role": "user",
+                        "text": payload.query,
+                        "imageName": payload.imageName,
+                    }
+                )
+            for item in run_reply(
+                payload.query,
+                history,
+                payload.imageName,
+                payload.imageBase64,
+                payload.imageType,
+            ):
+                yield f"event: {item['event']}\ndata: {json.dumps(item['data'])}\n\n"
+        except Exception:
+            yield f"event: error\ndata: {json.dumps({'message': 'Reply failed'})}\n\n"
+
+    return StreamingResponse(events(), media_type="text/event-stream")
 
 
 @app.delete("/conversations/{conversation_id}")

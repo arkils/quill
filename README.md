@@ -10,7 +10,7 @@ The product is generic. Any user can run it and customize greeting, labels, repl
 
 ## Status
 
-Slice 1 is complete. Stage 1 is confirmed and closed. Stage 2 Slice 1 stories S2.1–S2.6 are done. Stage 2.1 UI enhancements S2.7–S2.16 are done. Stage 3 has not started.
+Slice 1 is complete. Slice 2 is complete: Stage 3 knowledge stories S3.1–S3.4 and Stage 4 assistant stories S4.1–S4.5 are done. Stage 5 is not started.
 
 ## Local run
 
@@ -105,7 +105,7 @@ Sample names and messages in the mockup are illustrative.
 
 ## Development
 
-Delivery stages and stories are indexed in [development/DEVELOPMENT.md](development/DEVELOPMENT.md). Slice 1 is complete. Stage 1 is confirmed and closed. Stage 2 Slice 1 stories S2.1–S2.6 are done. Stage 2.1 UI enhancements S2.7–S2.16 are done. Stage 3 has not started.
+Delivery stages and stories are indexed in [development/DEVELOPMENT.md](development/DEVELOPMENT.md). Slice 1 is complete. Slice 2 is complete: Stage 3 knowledge stories S3.1–S3.4 and Stage 4 assistant stories S4.1–S4.5 are done. Stage 5 is not started.
 
 ## License
 

@@ -13,6 +13,7 @@ import {
   deleteKnowledgeSource,
   editKnowledgeNote,
   getKnowledge,
+  getKnowledgeUpdate,
   updateKnowledge,
   uploadKnowledgeFiles,
 } from '../api'
@@ -50,13 +51,18 @@ export default function KnowledgeTab({ onChanged }) {
           setSuccess(false)
           setProgress(10)
           setMessage('Updating knowledge…')
-          await new Promise((resolve) => setTimeout(resolve, 250))
-          setProgress(55)
-          const result = await updateKnowledge()
-          setSources(result.sources)
+          await updateKnowledge()
+          let result = await getKnowledgeUpdate()
+          while (result.status === 'running') {
+            setProgress(result.progress || 10)
+            setMessage(result.message || 'Updating knowledge…')
+            await new Promise((resolve) => setTimeout(resolve, 300))
+            result = await getKnowledgeUpdate()
+          }
+          setSources(result.sources || [])
           setProgress(100)
-          setSuccess(true)
-          setMessage('Mock update finished. Scanning and indexing are mocked in Slice 1.')
+          setSuccess(result.status === 'updated')
+          setMessage(result.message || 'Knowledge update finished')
           onChanged?.()
         }}
       >

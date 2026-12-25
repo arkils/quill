@@ -184,8 +184,39 @@ body {
   color: var(--muted);
 }
 
+.quill-thread-wrap {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
 .quill-thread {
   align-items: stretch;
+}
+
+.quill-jump-bottom {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  z-index: 2;
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: 0 8px 24px color-mix(in oklab, var(--foreground) 18%, transparent);
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+
+.quill-jump-bottom:hover {
+  background: color-mix(in oklab, var(--foreground) 8%, var(--surface));
 }
 
 .quill-card {

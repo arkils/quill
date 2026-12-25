@@ -3,7 +3,16 @@ const API = 'http://127.0.0.1:8000'
 async function request(path, options = {}) {
   const response = await fetch(`${API}${path}`, options)
   if (!response.ok) {
-    throw new Error(`Request failed: ${path}`)
+    let detail = `Request failed: ${path}`
+    try {
+      const body = await response.json()
+      if (body?.detail) {
+        detail = typeof body.detail === 'string' ? body.detail : detail
+      }
+    } catch {
+      // Keep the generic request error.
+    }
+    throw new Error(detail)
   }
   return response.json()
 }
@@ -102,6 +111,10 @@ export function updateKnowledge() {
   return request('/knowledge/update', { method: 'POST' })
 }
 
+export function getKnowledgeUpdate() {
+  return request('/knowledge/update')
+}
+
 export function listConversations() {
   return request('/conversations')
 }
@@ -124,4 +137,42 @@ export function saveConversation(id, payload) {
 
 export function deleteConversation(id) {
   return request(`/conversations/${id}`, { method: 'DELETE' })
+}
+
+export async function streamReply(payload, onEvent) {
+  const response = await fetch(`${API}/reply`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  if (!response.ok || !response.body) {
+    throw new Error('Request failed: /reply')
+  }
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  while (true) {
+    const { value, done } = await reader.read()
+    if (done) {
+      break
+    }
+    buffer += decoder.decode(value, { stream: true })
+    const parts = buffer.split('\n\n')
+    buffer = parts.pop() || ''
+    for (const part of parts) {
+      let event = 'message'
+      let data = ''
+      for (const line of part.split('\n')) {
+        if (line.startsWith('event:')) {
+          event = line.slice(6).trim()
+        }
+        if (line.startsWith('data:')) {
+          data += line.slice(5).trim()
+        }
+      }
+      if (data) {
+        onEvent(event, JSON.parse(data))
+      }
+    }
+  }
 }

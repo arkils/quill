@@ -147,6 +147,12 @@ const PATHS = {
     </>
   ),
   close: <path d="M7 7l10 10M17 7 7 17" />,
+  down: (
+    <>
+      <path d="M12 6v12" />
+      <path d="m7 13 5 5 5-5" />
+    </>
+  ),
 }
 
 export default function Icon({ name, size = 16, className = '' }) {

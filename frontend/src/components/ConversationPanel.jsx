@@ -1,14 +1,24 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Alert, Button, Label, Spinner, TextArea, TextField } from '@heroui/react'
-import { getEmailTemplate, saveConversation } from '../api'
-import {
-  buildClarifyingQuestion,
-  buildDraft,
-  draftToHtml,
-  needsClarification,
-  streamText,
-} from '../mockReply'
+import { saveConversation, streamReply } from '../api'
+import { draftToHtml } from '../mockReply'
 import Icon, { ActionLabel } from './Icon'
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const result = String(reader.result || '')
+      const comma = result.indexOf(',')
+      resolve({
+        base64: comma >= 0 ? result.slice(comma + 1) : result,
+        type: file.type || 'image/png',
+      })
+    }
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(file)
+  })
+}
 
 function titleFromMessages(messages) {
   const first = messages.find((message) => message.role === 'user')
@@ -78,6 +88,11 @@ export default function ConversationPanel({
   const [copiedId, setCopiedId] = useState(null)
   const conversationRef = useRef(conversation)
   const imageInputRef = useRef(null)
+  const queryAreaRef = useRef(null)
+  const restoreQueryFocus = useRef(false)
+  const threadRef = useRef(null)
+  const pinnedToBottom = useRef(true)
+  const [showJump, setShowJump] = useState(false)
 
   const messages = conversation?.messages || []
   const isEmpty = status === 'ready' && messages.length === 0
@@ -94,6 +109,8 @@ export default function ConversationPanel({
     setQuery('')
     setImage(null)
     setCopiedId(null)
+    setShowJump(false)
+    pinnedToBottom.current = true
     if (imageInputRef.current) {
       imageInputRef.current.value = ''
     }
@@ -109,10 +126,75 @@ export default function ConversationPanel({
     return () => URL.revokeObjectURL(url)
   }, [image])
 
+  useEffect(() => {
+    if (status !== 'ready' || busy || !restoreQueryFocus.current) {
+      return
+    }
+    queryAreaRef.current?.focus()
+    restoreQueryFocus.current = false
+  }, [status, busy, isEmpty, messages.length])
+
+  function isNearBottom(node) {
+    return node.scrollHeight - node.scrollTop - node.clientHeight < 80
+  }
+
+  function scrollThreadToBottom() {
+    const node = threadRef.current
+    if (!node) {
+      return
+    }
+    pinnedToBottom.current = true
+    node.scrollTop = node.scrollHeight
+    setShowJump(false)
+  }
+
+  function handleThreadScroll() {
+    const node = threadRef.current
+    if (!node) {
+      return
+    }
+    const nearBottom = isNearBottom(node)
+    pinnedToBottom.current = nearBottom
+    setShowJump(!nearBottom)
+  }
+
+  useLayoutEffect(() => {
+    const node = threadRef.current
+    if (!node || isEmpty) {
+      return
+    }
+    if (pinnedToBottom.current) {
+      node.scrollTop = node.scrollHeight
+      setShowJump(false)
+      return
+    }
+    setShowJump(node.scrollHeight - node.scrollTop - node.clientHeight > 80)
+  }, [messages, busy, isEmpty, conversation?.id])
+
   function clearImage() {
     setImage(null)
     if (imageInputRef.current) {
       imageInputRef.current.value = ''
+    }
+  }
+
+  function handlePaste(event) {
+    const items = event.clipboardData?.items
+    if (!items) {
+      return
+    }
+    for (const item of items) {
+      if (item.type.startsWith('image/')) {
+        const file = item.getAsFile()
+        if (file) {
+          event.preventDefault()
+          const named = new File([file], file.name || 'pasted-image.png', {
+            type: file.type || 'image/png',
+          })
+          setImage(named)
+        }
+        return
+      }
     }
   }
 
@@ -148,6 +230,7 @@ export default function ConversationPanel({
       return
     }
     setBusy(true)
+    pinnedToBottom.current = true
     const userMessage = {
       id: crypto.randomUUID(),
       role: 'user',
@@ -155,62 +238,76 @@ export default function ConversationPanel({
       imageName: image?.name || null,
     }
     const withUser = [...(current.messages || []), userMessage]
+    const attached = image
     await persist(withUser)
     setQuery('')
     clearImage()
 
-    if (needsClarification(withUser)) {
-      const question = {
-        id: crypto.randomUUID(),
-        role: 'assistant',
-        kind: 'question',
-        text: '',
-      }
-      onConversationChange({ ...conversationRef.current, messages: [...withUser, question] })
-      await streamText(buildClarifyingQuestion(), (text) => {
-        onConversationChange({
-          ...conversationRef.current,
-          messages: [...withUser, { ...question, text }],
-        })
-      })
-      await persist([...withUser, { ...question, text: buildClarifyingQuestion() }])
-      setBusy(false)
-      return
-    }
-
-    const firstQuery = withUser.find((message) => message.role === 'user')
-    const followUps = withUser.filter((message) => message.role === 'user').slice(1)
-    const template = await getEmailTemplate()
-    const draftText = buildDraft({
-      greeting,
-      template: template.text || '',
-      query: firstQuery?.text || '',
-      followUp: followUps.map((message) => message.text).join(' '),
-      imageName: withUser.find((message) => message.imageName)?.imageName,
-    })
-    const draft = {
+    const assistant = {
       id: crypto.randomUUID(),
       role: 'assistant',
       kind: 'draft',
       text: '',
     }
+    let kind = 'draft'
+    let text = ''
     onConversationChange({
       ...conversationRef.current,
-      messages: [...withUser, draft],
+      messages: [...withUser, assistant],
     })
-    await streamText(draftText, (text) => {
-      onConversationChange({
-        ...conversationRef.current,
-        messages: [...withUser, { ...draft, text }],
-      })
-    })
-    await persist([...withUser, { ...draft, text: draftText }])
+    try {
+      const imagePayload = attached ? await fileToBase64(attached) : null
+      await streamReply(
+        {
+          conversationId: current.id,
+          query: userMessage.text,
+          imageName: userMessage.imageName,
+          imageBase64: imagePayload?.base64 || null,
+          imageType: imagePayload?.type || null,
+        },
+        (event, data) => {
+          if (event === 'meta') {
+            kind = data.kind === 'question' ? 'question' : 'draft'
+            assistant.kind = kind
+          }
+          if (event === 'token') {
+            text += data.text || ''
+          }
+          if (event === 'done') {
+            kind = data.kind === 'question' ? 'question' : 'draft'
+            text = data.text || text
+          }
+          if (event === 'error') {
+            kind = 'question'
+            text = data.message || 'Reply failed'
+          }
+          onConversationChange({
+            ...conversationRef.current,
+            messages: [...withUser, { ...assistant, kind, text }],
+          })
+        },
+      )
+    } catch {
+      kind = 'question'
+      text = 'Could not draft a reply. Check that the local API is running.'
+    }
+    await persist([...withUser, { ...assistant, kind, text }])
     setBusy(false)
+    restoreQueryFocus.current = true
+  }
+
+  function handleQueryKeyDown(event) {
+    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) {
+      return
+    }
+    event.preventDefault()
+    sendQuery()
   }
 
   const composer = (
     <form
       className={isEmpty ? 'quill-composer is-empty' : 'quill-composer'}
+      onPaste={handlePaste}
       onSubmit={(event) => {
         event.preventDefault()
         sendQuery()
@@ -218,7 +315,12 @@ export default function ConversationPanel({
     >
       <TextField fullWidth value={query} onChange={setQuery}>
         <Label>{config?.queryLabel || 'Query'}</Label>
-        <TextArea rows={3} placeholder="Paste the email or question" />
+        <TextArea
+          ref={queryAreaRef}
+          rows={3}
+          placeholder="Paste the email or question"
+          onKeyDown={handleQueryKeyDown}
+        />
       </TextField>
       <div className="quill-composer-actions">
         <input
@@ -258,7 +360,7 @@ export default function ConversationPanel({
   )
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col">
+    <section className="flex min-h-0 flex-1 flex-col" onPaste={handlePaste}>
       <header className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
         <div>
           <h1 className="text-2xl font-semibold">{greeting}</h1>
@@ -277,7 +379,12 @@ export default function ConversationPanel({
         </div>
       ) : (
         <>
-          <div className="quill-thread flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-5">
+          <div className="quill-thread-wrap">
+          <div
+            ref={threadRef}
+            className="quill-thread flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-5"
+            onScroll={handleThreadScroll}
+          >
             {status === 'loading' ? (
               <div className="flex items-center gap-3 rounded-xl border border-border px-4 py-6">
                 <Spinner />
@@ -368,6 +475,17 @@ export default function ConversationPanel({
               </article>
             ))}
             {busy ? <p className="text-sm text-muted">Drafting…</p> : null}
+          </div>
+          {showJump ? (
+            <button
+              type="button"
+              className="quill-jump-bottom"
+              aria-label="Jump to latest"
+              onClick={scrollThreadToBottom}
+            >
+              <Icon name="down" />
+            </button>
+          ) : null}
           </div>
           {status === 'ready' ? composer : null}
         </>

@@ -95,4 +95,4 @@ Collect remaining bugs, fix them, and confirm the product against intent.
 
 ## Current status
 
-Slice 1 is complete. Stage 1 is confirmed and closed. Stage 2 Slice 1 stories S2.1–S2.6 are done. Stage 2.1 stories S2.7–S2.16 are done. B001–B017 are fixed and confirmed by the tester. Stage 3 has not started.
+Slice 1 is complete. Slice 2 is complete: Stage 3 stories S3.1–S3.4 and Stage 4 stories S4.1–S4.5 are done. Stage 5 is not started.

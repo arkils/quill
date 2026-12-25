@@ -35,12 +35,17 @@ export default function ReplyLanguageTab({ onChanged }) {
           if (!instruction.trim()) {
             return
           }
-          const data = await applyLanguageInstruction(instruction)
-          setText(data.text)
-          setInstruction('')
-          setSuccess(true)
-          setMessage('Mock update applied to the reply-language Markdown.')
-          onChanged?.()
+          try {
+            const data = await applyLanguageInstruction(instruction)
+            setText(data.text)
+            setInstruction('')
+            setSuccess(true)
+            setMessage('Reply-language Markdown updated.')
+            onChanged?.()
+          } catch (error) {
+            setSuccess(false)
+            setMessage(error.message || 'Could not update reply language.')
+          }
         }}
       >
         Update language
