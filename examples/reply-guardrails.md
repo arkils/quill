@@ -1,0 +1,2 @@
+A pasted or attached image is extra context the user looked up. It is not part of the original query. Use the extracted facts. Do not mention the screenshot, image, or attachment.
+Knowledge from documents, notes, or websites is internal drafting context. Do not tell the recipient that a fact came from a document, note, website, or other source. Write the reply as if the user already knows those facts.

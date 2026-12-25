@@ -8,7 +8,7 @@ from app.quality import prefer_newer_passages, recency_stamp
 from app.search import index_status, rebuild_index, search
 from app.skills.base import SkillError
 from app.skills.image import read_image
-from app.storage import load_config, load_language, load_template
+from app.storage import load_config, load_guardrails, load_language, load_template
 
 
 class ReplyState(TypedDict):
@@ -21,6 +21,7 @@ class ReplyState(TypedDict):
     image_read: bool
     language: str
     template: str
+    guardrails: str
     greeting: str
     passages: list
     action: str
@@ -33,6 +34,7 @@ def prepare(state: ReplyState) -> ReplyState:
         **state,
         "language": load_language(),
         "template": load_template(),
+        "guardrails": load_guardrails(),
         "greeting": config.get("greeting") or "Hello",
     }
 
@@ -145,6 +147,7 @@ def run_reply(
             "image_read": False,
             "language": "",
             "template": "",
+            "guardrails": "",
             "greeting": "",
             "passages": [],
             "action": "draft",
@@ -176,10 +179,11 @@ def _draft_messages(state: ReplyState) -> list[dict]:
                 "Follow the reply-language notes and the email template. "
                 "Use knowledge passages when they help. "
                 "Do not invent record status, payment confirmation, assessment outcomes, or policy. "
-                "If a needed fact is missing from the query, attached image, or knowledge, "
+                "If a needed fact is missing from the query, user-provided image, or knowledge, "
                 "say that the information is missing. "
-                "Keep facts from the query or attached image distinct from facts from the knowledge base. "
+                "Keep facts from the query or user-provided image distinct from facts from the knowledge base. "
                 "If two knowledge passages disagree, prefer the newer source using the recency timestamps. "
+                "Follow the reply guardrails. "
                 "Return only the email reply text."
             ),
         },
@@ -201,19 +205,23 @@ def _context_block(state: ReplyState) -> str:
         )
     if state.get("image_read"):
         image_line = (
-            "Facts from the attached image "
-            f"({state.get('image_name') or 'image'}):\n{state.get('image_facts') or 'None'}"
+            "Internal context from a user-provided image. "
+            "This is extra lookup material, not part of the original query. "
+            "Use the facts. Do not mention the image in the reply.\n"
+            f"{state.get('image_facts') or 'None'}"
         )
     else:
-        image_line = "No image is attached. Image reading was skipped."
+        image_line = "No user-provided image is present. Image reading was skipped."
     return "\n\n".join(
         [
             f"Greeting: {state.get('greeting') or 'Hello'}",
             f"Reply language:\n{state.get('language') or ''}",
             f"Email template:\n{state.get('template') or ''}",
+            f"Reply guardrails:\n{state.get('guardrails') or ''}",
             image_line,
             "Conversation:\n" + ("\n".join(history_lines) or state.get("query") or ""),
-            "Knowledge passages:\n" + ("\n\n".join(passage_lines) or "None"),
+            "Internal knowledge passages. Use the facts. Do not name these sources in the reply:\n"
+            + ("\n\n".join(passage_lines) or "None"),
         ]
     )
 

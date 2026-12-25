@@ -24,7 +24,7 @@ def scan_websites(state: UpdateState) -> UpdateState:
         if result["status"] == "failed":
             mark_source_update(
                 source["id"],
-                error="Failed to read",
+                error=result.get("error") or "Failed to read",
                 scan_status="failed",
                 included=False,
                 last_read_at=source.get("lastReadAt"),

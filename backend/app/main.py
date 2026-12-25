@@ -123,6 +123,16 @@ def put_email_template(payload: TextPayload):
     return {"text": storage.save_template(payload.text)}
 
 
+@app.get("/reply-guardrails")
+def get_reply_guardrails():
+    return {"text": storage.load_guardrails()}
+
+
+@app.put("/reply-guardrails")
+def put_reply_guardrails(payload: TextPayload):
+    return {"text": storage.save_guardrails(payload.text)}
+
+
 @app.get("/knowledge")
 def get_knowledge():
     return {"sources": storage.load_sources()}

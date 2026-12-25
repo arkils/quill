@@ -21,3 +21,6 @@ Each bug gets its own file in this folder, named like `b001.md`.
 | B015 | [b015.md](b015.md) | Stage 2.1 | S2.12 | fixed |
 | B016 | [b016.md](b016.md) | Stage 2.1 | S1.2 | fixed |
 | B017 | [b017.md](b017.md) | Stage 2.1 | S2.16 | fixed |
+| B018 | [b018.md](b018.md) | Stage 4 | S4.5 | fixed |
+| B019 | [b019.md](b019.md) | Stage 3 | S3.3 | fixed |
+| B020 | [b020.md](b020.md) | Stage 3 | S3.3 | fixed |

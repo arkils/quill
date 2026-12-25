@@ -17,6 +17,10 @@ class QualityRuleTests(unittest.TestCase):
                 "image_read": False,
                 "language": "Keep replies clear.",
                 "template": "Hello\n\nReply body\n\nBest regards",
+                "guardrails": (
+                    "Do not mention the screenshot, image, attachment. "
+                    "Do not tell the recipient that a fact came from a document."
+                ),
                 "greeting": "Hello",
                 "passages": [],
                 "action": "draft",
@@ -27,6 +31,31 @@ class QualityRuleTests(unittest.TestCase):
         self.assertIn("Do not invent record status", prompt)
         self.assertIn("say that the information is missing", prompt)
         self.assertIn("prefer the newer source", prompt)
+        self.assertIn("Follow the reply guardrails", prompt)
+        context = messages[1]["content"]
+        self.assertIn("Do not mention the screenshot, image, attachment", context)
+        self.assertIn("Do not tell the recipient that a fact came from a document", context)
+
+    def test_saved_guardrails_are_used_in_the_draft_prompt(self):
+        messages = _draft_messages(
+            {
+                "query": "Thanks for the update.",
+                "history": [],
+                "image_name": None,
+                "image_base64": None,
+                "image_type": None,
+                "image_facts": "",
+                "image_read": False,
+                "language": "Keep replies clear.",
+                "template": "Hello\n\nReply body\n\nBest regards",
+                "guardrails": "Always end with GUARDRAIL-CHECK.",
+                "greeting": "Hello",
+                "passages": [],
+                "action": "draft",
+                "question": "",
+            }
+        )
+        self.assertIn("Always end with GUARDRAIL-CHECK.", messages[1]["content"])
 
     def test_conflicting_sources_prefer_the_newer_one(self):
         older = {

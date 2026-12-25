@@ -57,6 +57,18 @@ export function applyLanguageInstruction(text) {
   })
 }
 
+export function getReplyGuardrails() {
+  return request('/reply-guardrails')
+}
+
+export function saveReplyGuardrails(text) {
+  return request('/reply-guardrails', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  })
+}
+
 export function getEmailTemplate() {
   return request('/email-template')
 }

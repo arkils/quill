@@ -10,6 +10,7 @@ Install both of these before the first start:
 
 - Node.js, which includes `npm`
 - Python 3
+- Google Chrome or Microsoft Edge, used when a public website needs a normal browser to show its pages
 
 On Mac, the start script looks for `python3` and `npm`.
 
@@ -55,6 +56,6 @@ Quill keeps user data on the local machine, outside git:
 - Mac: `~/Library/Application Support/Quill`
 - Windows: `%APPDATA%\Quill`
 
-That folder is for uploads, website copies, notes, reply-language Markdown, email-template Markdown, config, the OpenAI API token, SQLite, and the search index.
+That folder is for uploads, website copies, notes, reply-language Markdown, reply-guardrails Markdown, email-template Markdown, config, the OpenAI API token, SQLite, and the search index.
 
 Do not commit that folder, tokens, uploads, or generated indexes to the repository.

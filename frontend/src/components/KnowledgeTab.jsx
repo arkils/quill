@@ -153,7 +153,7 @@ export default function KnowledgeTab({ onChanged }) {
                     )}
                     <div className="quill-source-meta">
                       <span className="text-xs text-muted">{source.type}</span>
-                      {source.included ? null : (
+                      {source.included || source.scanStatus === 'failed' ? null : (
                         <span className="quill-chip">Unused until update</span>
                       )}
                       {source.scanStatus === 'failed' ? (

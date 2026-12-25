@@ -21,6 +21,7 @@ import {
 import ConfigTab from './components/ConfigTab'
 import ConversationPanel from './components/ConversationPanel'
 import EmailTemplateTab from './components/EmailTemplateTab'
+import GuardrailsTab from './components/GuardrailsTab'
 import Icon, { ActionLabel } from './components/Icon'
 import KnowledgeTab from './components/KnowledgeTab'
 import ModelSetupTab from './components/ModelSetupTab'
@@ -29,6 +30,7 @@ import ReplyLanguageTab from './components/ReplyLanguageTab'
 const SETTINGS = [
   { id: 'knowledge', label: 'Knowledge base', icon: 'knowledge' },
   { id: 'language', label: 'My reply language', icon: 'language' },
+  { id: 'guardrails', label: 'Reply guardrails', icon: 'template' },
   { id: 'template', label: 'Email template', icon: 'template' },
   { id: 'model', label: 'Model setup', icon: 'model' },
   { id: 'config', label: 'Config', icon: 'config' },
@@ -203,6 +205,7 @@ function SettingsSections({ onConfigSaved, onTokenSaved }) {
   const panels = {
     knowledge: <KnowledgeTab onChanged={refreshKnowledgeSummary} />,
     language: <ReplyLanguageTab />,
+    guardrails: <GuardrailsTab />,
     template: <EmailTemplateTab />,
     model: <ModelSetupTab onSaved={onTokenSaved} />,
     config: <ConfigTab onSaved={onConfigSaved} />,

@@ -28,6 +28,15 @@ DEFAULT_LANGUAGE = (
 
 DEFAULT_TEMPLATE = "Greeting\n\nBody\n\nClosing\n"
 
+DEFAULT_GUARDRAILS = (
+    "A pasted or attached image is extra context the user looked up. "
+    "It is not part of the original query. Use the extracted facts. "
+    "Do not mention the screenshot, image, or attachment.\n"
+    "Knowledge from documents, notes, or websites is internal drafting context. "
+    "Do not tell the recipient that a fact came from a document, note, website, or other source. "
+    "Write the reply as if the user already knows those facts.\n"
+)
+
 
 def now_iso():
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
@@ -346,6 +355,21 @@ def save_template(text: str) -> str:
     return text
 
 
+def load_guardrails() -> str:
+    path = data_dir() / "reply-guardrails.md"
+    if not path.exists():
+        text = _starter_text("reply-guardrails.md", DEFAULT_GUARDRAILS)
+        path.write_text(text, encoding="utf-8")
+        return text
+    return path.read_text(encoding="utf-8")
+
+
+def save_guardrails(text: str) -> str:
+    path = data_dir() / "reply-guardrails.md"
+    path.write_text(text, encoding="utf-8")
+    return text
+
+
 def load_sources() -> list:
     with _connect() as connection:
         rows = connection.execute(
@@ -376,6 +400,8 @@ def add_files(files: list[tuple[str, bytes]]) -> list:
 
 def add_url(url: str) -> list:
     cleaned = url.strip()
+    if cleaned and "://" not in cleaned:
+        cleaned = "https://" + cleaned
     with _connect() as connection:
         connection.execute(
             """
