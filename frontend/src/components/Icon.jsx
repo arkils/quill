@@ -76,6 +76,13 @@ const PATHS = {
       <path d="m8 16 3-3 2.2 2.2L16 12.5 19.5 16" />
     </>
   ),
+  mic: (
+    <>
+      <rect x="9" y="4.5" width="6" height="10" rx="3" />
+      <path d="M7 11.5a5 5 0 0 0 10 0" />
+      <path d="M12 16.5V19.5" />
+    </>
+  ),
   send: (
     <>
       <path d="M5 12h12" />

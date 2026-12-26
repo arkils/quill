@@ -1,6 +1,6 @@
 # Development process
 
-This file is the index for delivery. Product intent lives in `INTENT.md`. Architecture lives in `ARCHITECTURE.md`. The public overview is `README.md`.
+This file is the index for delivery. Product intent lives in `INTENT.md`. Architecture and the design contract live in `ARCHITECTURE.md`. The public overview is `README.md`.
 
 Each story has its own file in `development/stories/`. Each bug has its own file in `development/bugs/`.
 
@@ -10,7 +10,7 @@ Optional Cursor roles for practice. Type `/` and select:
 
 - `/story-writer` writes and updates stories
 - `/developer` implements one confirmed story
-- `/tester` checks test cases, definition of done, and records bugs
+- `/tester` checks test cases, definition of done, intent, architecture, and records bugs
 
 These roles do not work with each other. The user selects one with `/`.
 
@@ -18,11 +18,37 @@ These roles do not work with each other. The user selects one with `/`.
 
 1. Discuss the stage.
 2. Write or update story files with goal, todos, tasks, end goal, test cases, definition of done, created date, blocked by, and blocks.
-3. Confirm the stories.
+3. Confirm the stories only after intent, architecture, and the design contract cover the interaction, empty, loading, error, reset, and persist rules the story needs.
 4. Implement one story at a time.
-5. Verify the story against its test cases and definition of done.
-6. Record bugs as files in `development/bugs/`.
-7. Fix piled bugs before closing the stage, unless a bug is explicitly deferred.
+5. Verify the story against its test cases, definition of done, `INTENT.md`, and `ARCHITECTURE.md`.
+6. Review a UI story on the live screen against the mockup and a real task.
+7. Record each issue as a file in `development/bugs/`, and classify it as a defect, a missing detail, or a design change.
+8. If the issue is a missing detail or a design change, confirm the intent or architecture update before treating it as finished product behavior.
+9. Fix piled bugs before closing the stage, unless a bug is explicitly deferred.
+10. Close Slice 2 only after a real-use pass with a table-like document, a named lookup, a follow-up, a bare domain, and a public website that may block automated reading.
+11. Keep `INTENT.md`, `ARCHITECTURE.md`, `README.md`, and this file in sync when a stage closes.
+
+## Story rules
+
+- Test cases cover the happy path and the states the story can reach: empty, loading, error, reset, persist, and reopen.
+- A conversation story tests new conversation, open, delete, saved draft edits, and cleared image attach.
+- A knowledge story tests visible actions, consistent placement, a long failed URL row, a bare domain, and a blocked or failed scan.
+- A search or reply story tests that a named fact in an indexed source is retrieved and used, including on a follow-up.
+- Definition of done includes the matching intent and architecture contracts, not only the story title.
+
+## Bug rules
+
+Each bug file records:
+
+- ID, stage, story, status, dates
+- Kind: defect, missing detail, or design change
+- What happened
+- Expected result
+- Cause
+- Fix
+- Which of `INTENT.md`, `ARCHITECTURE.md`, or the story changed
+
+Do not delete open bugs. Update status when a bug is fixed or deferred.
 
 ## Folders
 
@@ -88,11 +114,14 @@ Make replies real: OpenAI, LangGraph, SSE, clarifying chat, formatting, and repl
 
 ### Stage 5 — Stabilize
 
-Collect remaining bugs, fix them, and confirm the product against intent.
+Collect remaining bugs, fix them, confirm the product against intent, and keep the source-of-truth files current.
 
 - [S5.1 Bug pass](stories/s5.1.md)
 - [S5.2 Bug fixing](stories/s5.2.md)
+- [S5.3 Bug retrospective and prevention contracts](stories/s5.3.md)
+- [S5.4 Query speech-to-text](stories/s5.4.md)
 
 ## Current status
 
-Slice 1 is complete. Slice 2 is complete: Stage 3 stories S3.1–S3.4 and Stage 4 stories S4.1–S4.5 are done. Stage 5 is not started.
+Slice 1 is complete. Slice 2 is complete: Stage 3 stories S3.1–S3.4 and Stage 4 stories S4.1–S4.5 are done. Stage 5 is complete.
+

@@ -20,7 +20,7 @@ Read these files before coding:
 - `development/stories/`
 - `development/bugs/`
 
-Implement only what the current confirmed story requires.
+Implement the current confirmed story, and follow the matching intent, architecture, and design-contract rules even when the story is shorter than those files.
 
 ## When invoked
 
@@ -29,7 +29,7 @@ Implement only what the current confirmed story requires.
 3. Implement the story in small steps.
 4. Keep the public repo generic.
 5. Follow the agreed stack: React, FastAPI, Python, LangGraph, SQLite, sqlite-vec.
-6. Verify the story as far as a developer can: run the app, check the listed test cases that are in scope, and note anything the tester should re-check.
+6. Verify the story as far as a developer can: run the app, check the listed test cases that are in scope, check empty, loading, error, reset, and persist states the story can reach, and note anything the tester should re-check.
 
 ## Rules
 
@@ -39,6 +39,7 @@ Implement only what the current confirmed story requires.
 - Keep secrets, tokens, uploads, indexes, and local config out of git.
 - Do not rewrite `INTENT.md` or `ARCHITECTURE.md` unless the user asks.
 - If you find a bug, add a bug file under `development/bugs/` and update `development/bugs/INDEX.md` instead of hiding it.
+- Leave a regression test for a fixed defect when the project already has a test path for that area.
 - Do not mark a story done. The tester confirms definition of done.
 
 ## Output

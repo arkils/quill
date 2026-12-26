@@ -33,14 +33,29 @@ Desktop, left to right:
 
 1. Side panel: one column, split into two sections.
    - Top 40%: **New conversation** and a clickable list of past chats. If the current conversation is empty, **New conversation** keeps that empty conversation. Each past chat can be deleted. Opening the app starts a new conversation. Older chats stay in the list. If there are more chats, this section keeps its own scroll.
-   - Bottom 60%: collapsible headings for Knowledge base, My reply language, Email template, Model setup, and Config. Opening a heading shows that full settings view. Several headings can stay open at once. This section grows vertically and scrolls on its own.
+   - Bottom 60%: collapsible headings for Knowledge base, My reply language, Reply guardrails, Email template, Model setup, and Config. Opening a heading shows that full settings view. Several headings can stay open at once. This section grows vertically and scrolls on its own.
 2. Conversation: the wide area. It shows the greeting, the query, any clarifying question, the editable suggested reply, **Copy email**, an image attachment, and the message box. On an empty conversation, the query box starts in the middle of the workspace. After the first message, it moves to the bottom. **Generate reply** sits with the query box.
 
-The conversation stays visible while the user changes knowledge, language, template, token, or config.
+The conversation stays visible while the user changes knowledge, language, guardrails, template, token, or config.
 
 On smaller screens, the conversation is the default screen. One **Menu** button opens the same side panel as a drawer.
 
 A dark mode toggle is visible in the layout. HeroUI applies the light or dark theme. The choice is stored locally in the browser.
+
+### Design contract
+
+These layout rules are part of architecture. A UI story is not done until the live screen matches them.
+
+- **New conversation** is the only primary button in the history column. Past conversations are clickable list rows, with **Delete** on the row.
+- Knowledge base actions use one consistent full-width placement: **Update knowledge**, **Upload documents**, **Add URL**, and **Save note**.
+- **Upload documents** is a visible HeroUI button. The native file picker stays hidden behind it.
+- A knowledge row stacks the error, URL, and status on the left. **Delete** stays on the right and does not overlap a long URL.
+- Knowledge base may show the source count on its heading. The other settings headings show only the section name and icon.
+- History and settings scroll on their own. Scrollbars stay hidden.
+- The desktop side panel starts at 384px. The user can drag it wider, up to half the window and 640px. It cannot shrink below 384px. The chosen width is stored in the browser.
+- On a first visit, every settings section starts collapsed. Later visits restore the last expanded sections from the browser.
+- The suggested reply grows with its content. The conversation thread scrolls. The reply box does not keep its own vertical scrollbar.
+- Review the live shell against the mockup and a real task before a layout story is closed.
 
 ```mermaid
 flowchart LR
@@ -83,7 +98,7 @@ Smaller-screen mockup:
 - Keep user data in one local data folder, outside git.
 - Mac: `~/Library/Application Support/Quill`
 - Windows: `%APPDATA%\Quill`
-- That folder holds uploads, website copies, notes, reply-language Markdown, email-template Markdown, config, token, SQLite, and the search index.
+- That folder holds uploads, website copies, notes, reply-language Markdown, reply-guardrails Markdown, email-template Markdown, config, token, SQLite, and the search index.
 - The OpenAI token is stored in that local data folder and never committed to git.
 
 ### Skill loading
@@ -105,16 +120,31 @@ Smaller-screen mockup:
 ### Search and metadata
 
 - SQLite holds source metadata, conversation history, and related local records.
-- sqlite-vec holds the search copy: embeddings and searchable passages.
+- sqlite-vec holds the vector part of the search copy: embeddings and searchable passages.
+- Search is hybrid. Keyword matching runs for named lookups, then vector hits fill the remaining slots up to the reply limit.
+- A named lookup, such as an institution, document title, or other proper name, must be able to retrieve the matching passage even when similar table rows rank close in vector search.
+- Follow-up search uses the latest user instruction, including a request to check a named indexed source.
+- Passages should keep a named fact with the entity it belongs to, so a table row stays retrievable.
 - **Update knowledge** rebuilds the search copy.
 - If the knowledge base later becomes very large, LanceDB is the upgrade path.
 
 ### Website reading
 
+- The user may enter a full URL or a bare domain. A bare domain is stored and scanned as `https://`.
 - Read all publicly available pages on the saved website’s domain.
 - Skip login pages.
-- If a re-read fails and older knowledge exists, keep the older knowledge and show an error in the Knowledge base tab.
-- If a new website scan fails and there is no older copy, mark the scan as failed in the Knowledge base tab.
+- Try a normal HTTP read first. If that read fails, retry with the local Chrome or Edge browser when one is available.
+- Detect challenge pages, including a “Just a moment...” interstitial, and do not store that page as website knowledge.
+- If a site blocks automated reading, show **This site blocked automated reading.** in the Knowledge base section.
+- If a re-read fails and older knowledge exists, keep the older knowledge and show an error in the Knowledge base section.
+- If a new website scan fails and there is no older copy, mark the scan as failed in the Knowledge base section and leave that source unused.
+
+### UI state
+
+- Token status has three states: loading, saved, and missing. **Setup incomplete** appears only after the check finds no saved token.
+- Composer state belongs to the current conversation. New conversation, opening another conversation, and deleting the open conversation clear the query box and any attached image.
+- An edited suggested reply is saved with the conversation and is still there when the conversation is reopened.
+- Panel width and expanded settings sections are stored in the browser.
 
 ### Recency
 
@@ -141,6 +171,9 @@ Smaller-screen mockup:
 - On an empty conversation, the query box starts in the middle of the workspace.
 - After the first message, the query box moves to the bottom.
 - **Generate reply** sits with the query box.
+- Starting a new conversation, opening another conversation, or deleting the open conversation clears the query box and any attached image.
+- An edited suggested reply stays edited when the conversation is reopened.
+- The suggested reply grows with its content.
 
 ### Config
 
@@ -157,7 +190,7 @@ Smaller-screen mockup:
 ### Streaming and reply formatting
 
 - Stream assistant output to the React UI with Server-Sent Events.
-- Generated replies follow the email-template Markdown and reply-language Markdown.
+- Generated replies follow the email-template Markdown, reply-language Markdown, and reply-guardrails Markdown.
 - The UI renders the reply with formatting while it streams and after it finishes.
 - The user can edit the formatted reply before copying it.
 - Copy places a formatted email on the clipboard.
@@ -195,4 +228,5 @@ No architecture or layout questions are open right now.
 
 ## Status
 
-Architecture, the architecture diagram, the UI library, and the screen layout are saved. No application implementation yet.
+Architecture, the architecture diagram, the UI library, the screen layout, and the design contract are saved. Slice 1, Slice 2, and Stage 5 stabilize are implemented.
+

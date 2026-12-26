@@ -10,7 +10,7 @@ Install both of these before the first start:
 
 - Node.js, which includes `npm`
 - Python 3
-- Google Chrome or Microsoft Edge, used when a public website needs a normal browser to show its pages
+- Google Chrome or Microsoft Edge, used when a public website needs a normal browser to show its pages, and for speech-to-text in the query box
 
 On Mac, the start script looks for `python3` and `npm`.
 

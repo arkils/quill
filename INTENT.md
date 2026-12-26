@@ -33,9 +33,10 @@ The public repository stays generic. Source code, committed examples, and this f
 
 - The user reviews every suggested reply before anything is sent.
 - The app drafts. The user decides.
-- Answers use the user's knowledge, current reply language, and current email structure.
+- Answers use the user's knowledge, current reply language, current email structure, and current reply guardrails.
 - The app does not invent record status, payment confirmation, assessment outcomes, or policy.
 - If a needed fact is missing from the query, attachments, or knowledge base, the draft says that the information is missing.
+- If an indexed source contains the named fact, the draft uses that fact.
 - Facts from the pasted query or attachments stay distinct from facts from the knowledge base.
 - Setup stays light enough to run on a personal Mac or Windows machine.
 - Each user customizes the assistant with their own local files and settings.
@@ -60,6 +61,7 @@ In scope:
 - Knowledge base sources: uploaded documents, public website URLs, and plain-text notes
 - Knowledge update before new sources are used for answers
 - Reply language preferences stored in a Markdown file
+- Reply guardrails stored in a Markdown file
 - Email template / reply structure stored in a Markdown file
 - Chat-style query workspace
 - Optional image attached to a query
@@ -88,14 +90,16 @@ The app has a dark mode toggle. The choice stays on the local machine.
 One left side panel, split into two sections on a full-screen view:
 
 - The top 40% is conversation history. If there are more chats, that section keeps its own scroll.
-- The bottom 60% is settings. Knowledge base, My reply language, Email template, Model setup, and Config are collapsible headings. Opening a heading shows that full settings view. Several headings can stay open at once. The settings section grows vertically and scrolls on its own.
+- The bottom 60% is settings. Knowledge base, My reply language, Reply guardrails, Email template, Model setup, and Config are collapsible headings. Opening a heading shows that full settings view. Several headings can stay open at once. The settings section grows vertically and scrolls on its own.
+- On a first visit, every settings section starts collapsed. After that, refresh restores the sections that were last left open or closed.
+- The desktop side panel starts wide enough for history and settings. The user can drag it wider. The chosen width stays on the local machine.
 
 Settings sections:
 
 1. Knowledge base
    - The user can add knowledge in three ways:
      - Upload documents, including several files of different types at the same time
-     - Add the URL of a publicly available website. Knowledge from that website comes from all publicly available pages on that website’s domain. Login pages are skipped.
+     - Add the URL of a publicly available website. The user may enter a full URL or a bare domain. A bare domain is treated as `https://`. Knowledge from that website comes from all publicly available pages on that website’s domain. Login pages are skipped.
      - Add plain text, including frequent updates and new notes from the team
    - Supported document types: PDF, Excel (`.xlsx`, `.xls`), Word (`.docx`, `.doc`), and plain text
    - Each plain-text paste is saved as a new dated note
@@ -111,7 +115,9 @@ Settings sections:
    - If a website cannot be re-read, the app keeps using the older knowledge for that website
    - If some pages of a website can be read and others cannot, the app keeps the fresh knowledge for the pages it could read and keeps the older knowledge for the failed pages
    - If a website or any of its pages cannot be re-read, the knowledge list shows an error message in front of that URL saying it failed to read
+   - If a website blocks automated reading, the knowledge list says that the site blocked automated reading
    - If a new website has no older copy and the scan fails, mark the website scan as failed and show that in the Knowledge base section
+   - A failed or blocked website stays unused for answers until a later update succeeds
    - Newly added sources are unused for answers until knowledge is updated
    - If an older source is kept and a newer version is added, the newer source is the source of truth when the two disagree
    - Recency uses date added, date edited, and date last successfully read
@@ -123,17 +129,24 @@ Settings sections:
    - This is continuous preference learning stored as text
    - Later replies follow the current Markdown file
 
-3. Email template
+3. Reply guardrails
+   - Starts with a basic Markdown file
+   - The user can view and save the same guardrail settings in the app
+   - Later replies follow the saved Markdown file
+   - Built-in defaults include: a pasted or attached image is extra lookup context, and the reply does not mention the screenshot, image, or attachment
+   - Built-in defaults also include: knowledge from documents, notes, or websites is internal drafting context, and the reply does not tell the recipient that a fact came from a named source
+
+4. Email template
    - A well-defined Markdown file describing reply structure, such as greeting, body, and closing
    - Creating that Markdown file from sample emails will be done separately
    - In the app, this section is for viewing and replacing the Markdown file
 
-4. Model setup
+5. Model setup
    - The user can enter and save the OpenAI API token
    - Model names stay as built-in OpenAI defaults
    - The token stays local and out of git
 
-5. Config
+6. Config
    - A page for display name, greeting, field labels, and other visible text
    - These values stay local and out of git
 
@@ -149,13 +162,18 @@ Center workspace:
 - The user can delete a conversation from the history list
 - Opening or restarting the app starts a new conversation
 - Previous conversations stay in the history list
+- Starting a new conversation, opening another conversation, or deleting the open conversation clears the query box and any attached image
 - Conversation area for the query, clarifying questions, follow-up messages, and suggested reply
 - On an empty conversation, the query box starts in the middle of the workspace, like ChatGPT
 - After the first message, the query box moves to the bottom
 - Ability to attach an image to the query
+- Ability to speak a query with simple speech-to-text in the query box
 - Generate / send action sits with the query box
 - The suggested reply can be edited in the app before the user copies it
+- An edited suggested reply stays edited when the conversation is reopened
+- The suggested reply grows with its content. The conversation thread can scroll. The reply box does not keep a separate vertical scrollbar
 - Copy places a formatted email on the clipboard
+- Setup incomplete appears only after the token check finds that no token is saved. Page load does not flash that message while the check is still running
 
 Images are optional. Most queries will be text only. Document attachments on a query are later work.
 
@@ -170,18 +188,19 @@ For each query:
 1. Read the pasted text and any attached image.
 2. If an image is present, extract relevant facts with a vision-capable model.
 3. If no image is present, skip image understanding entirely.
-4. Search the knowledge base for relevant passages.
-5. Apply the reply-language Markdown and email-template Markdown.
+4. Search the knowledge base for relevant passages. Named lookups, such as an institution, document, or other proper name, must be able to find the matching passage.
+5. Apply the reply-language Markdown, reply-guardrails Markdown, and email-template Markdown.
 6. If the assistant needs something from the user before it can draft, it asks in the chat.
 7. If a needed fact is still missing, the draft says that the information is missing.
 8. When it can answer, it drafts a suggested reply for the user to review, edit, and copy as a formatted email.
 9. The user can send follow-up messages in the same conversation.
+10. A follow-up search uses the latest user instruction. If the user asks the assistant to check a named indexed source, the reply uses a fact that source contains.
 
 Image reading, knowledge search, clarifying questions, and reply writing are capabilities used by one assistant. Architecture details live in `ARCHITECTURE.md`.
 
 ### Knowledge and storage
 
-RAG needs a vector index. The index is a search copy used when drafting a reply. It is not the knowledge base itself.
+RAG needs a search index. The index is a search copy used when drafting a reply. It is not the knowledge base itself. Search uses both meaning and keyword matching, so a named fact in a table or list can still be found when similar rows look alike.
 
 Knowledge can come from uploaded documents, public websites, and plain-text notes. A website source uses all publicly available pages on that website’s domain. Login pages are skipped.
 
@@ -199,7 +218,7 @@ Use:
 - A local copy of the knowledge extracted from each website
 - Saved plain-text notes, each paste kept as its own dated note that can later be edited
 - SQLite for local metadata and conversation history
-- sqlite-vec for the search copy
+- sqlite-vec for the vector part of the search copy
 - Local records for source metadata, such as name, type, date added, date edited, date last successfully read, and whether the source is included in the current knowledge
 
 Do not introduce an external database server.
@@ -236,6 +255,7 @@ Those settings are stored locally, outside git.
 Ship starter files for:
 
 - Reply language Markdown
+- Reply guardrails Markdown
 - Email template Markdown
 - Config example
 
@@ -246,7 +266,10 @@ Keep real names, uploaded documents, API keys, generated indexes, and local conf
 - Do not invent record status, payment confirmation, assessment outcomes, or policy.
 - If screenshots or knowledge sources do not contain a needed fact, say that the information is missing.
 - Distinguish facts from uploaded query material versus facts from the knowledge base.
-- Follow the current reply-language Markdown and email-template Markdown.
+- Follow the current reply-language Markdown, reply-guardrails Markdown, and email-template Markdown.
+- If an indexed source contains the named fact, use that fact in the draft.
+- If the user asks the assistant to check an indexed source, search again with that instruction and use a fact the source contains.
+- If a website scan failed or was blocked, do not pretend that website was checked.
 - If two knowledge sources disagree, prefer the newer source, using date added, date edited, and date last successfully read.
 - The user always reviews the reply before sending.
 
@@ -269,6 +292,7 @@ Confirmed for the first version:
 - Built-in defaults cover reply writing, screenshot reading, reply-language updates, and knowledge-search embeddings.
 - The token stays local and out of git.
 - If the token is missing, the app remains runnable and reports that setup is incomplete.
+- Setup incomplete appears only after the token check finishes and finds no saved token.
 
 ## Working agreements
 
@@ -276,6 +300,9 @@ Confirmed for the first version:
 - Discuss and confirm intent before implementation.
 - Store confirmed intent in this file.
 - Keep product intent in this file and architecture in `ARCHITECTURE.md`.
+- Keep interaction and layout contracts in `INTENT.md` and `ARCHITECTURE.md` before a UI story is confirmed.
+- Classify each reported issue as a defect, a missing detail, or a design change.
+- When a confirmed product change lands, update intent, architecture, and the related story in the same pass.
 - Keep the public overview, architecture diagram, and mockup images visible in `README.md`.
 - Keep the development index in `development/DEVELOPMENT.md`.
 - Keep each story in its own file under `development/stories/`.
@@ -301,6 +328,7 @@ UI first. If a function is not available yet, mock it.
 - Two-way conversation area that can show follow-up messages, clarifying questions, and an editable suggested reply
 - Knowledge sources: document upload, public website URL, plain-text notes, source list, edit note, delete, URL read errors, and **Update knowledge** as UI actions
 - Reply language Markdown that can be viewed and updated from a text instruction
+- Reply guardrails Markdown that can be viewed and replaced
 - Email template Markdown that can be viewed and replaced
 - Model setup section for the OpenAI API token
 - Config page for greeting and labels
@@ -320,7 +348,7 @@ Working model, knowledge extraction, and search.
 - Queries with images use image understanding
 - Clarifying questions when the exact answer is not known
 - Follow-up questions in the same conversation
-- Reply drafting that follows knowledge, reply language, email template, and reply-quality rules
+- Reply drafting that follows knowledge, reply language, reply guardrails, email template, and reply-quality rules
 - Editable suggested reply
 
 ## Knowledge rethink
@@ -334,7 +362,9 @@ The knowledge base is not only uploaded files. The user adds:
 Confirmed:
 
 - A website source uses all publicly available pages on that website’s domain
+- The user may enter a full URL or a bare domain. A bare domain is treated as `https://`
 - Login pages are skipped
+- If a website blocks automated reading, the Knowledge base section says that the site blocked automated reading
 - If a new website scan fails and there is no older copy, mark the scan as failed in the Knowledge base section
 - Recency uses date added, date edited, and date last successfully read
 - The chat is two-way: the user posts queries and expects draft replies
@@ -346,6 +376,7 @@ Confirmed:
 - Previous conversations stay in the history list
 - On an empty conversation, the query box starts in the middle of the workspace
 - After the first message, the query box moves to the bottom
+- The query box can be filled by speaking, then edited before send
 - Generate / send sits with the query box
 - **Update knowledge** always re-reads each saved public website
 - The app keeps a local copy of the knowledge extracted from that fresh read
@@ -359,7 +390,11 @@ Confirmed:
 - The workspace supports follow-up questions
 - If the assistant does not know the exact answer, it asks the user before giving the final reply
 - The user can edit the suggested reply in the app before copying it
+- An edited suggested reply stays edited when the conversation is reopened
+- Starting a new conversation clears the query box and any attached image
 - Copy places a formatted email on the clipboard
+- Reply guardrails are edited in the app as a Markdown file
+- If an indexed source contains the named fact, the draft uses that fact
 - Query attachments start with images only
 - Config is edited on a config page
 - Setup includes an onboarding guide for Mac and Windows
@@ -374,4 +409,5 @@ Technology and architecture live in `ARCHITECTURE.md`. Query attachments beyond 
 
 ## Status
 
-Product intent is confirmed. Architecture is confirmed in `ARCHITECTURE.md`. No application implementation yet.
+Product intent is confirmed. Architecture is confirmed in `ARCHITECTURE.md`. Slice 1, Slice 2, and Stage 5 stabilize are implemented.
+

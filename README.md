@@ -2,15 +2,15 @@
 
 Quill is a local web app that helps a user draft email replies.
 
-The user adds documents, public website URLs, and notes, sets the reply language and email structure, then pastes a query. Quill drafts a reply. The user reviews, edits, copies, and sends it.
+The user adds documents, public website URLs, and notes, sets the reply language, reply guardrails, and email structure, then pastes a query. Quill drafts a reply. The user reviews, edits, copies, and sends it.
 
 The app runs on the user's machine. It does not send mail or read a mailbox.
 
-The product is generic. Any user can run it and customize greeting, labels, reply language, email structure, and model setup.
+The product is generic. Any user can run it and customize greeting, labels, reply language, reply guardrails, email structure, and model setup.
 
 ## Status
 
-Slice 1 is complete. Slice 2 is complete: Stage 3 knowledge stories S3.1–S3.4 and Stage 4 assistant stories S4.1–S4.5 are done. Stage 5 is not started.
+Slice 1 is complete. Slice 2 is complete: Stage 3 knowledge stories S3.1–S3.4 and Stage 4 assistant stories S4.1–S4.5 are done. Stage 5 is complete.
 
 ## Local run
 
@@ -51,7 +51,7 @@ The full architecture lives in [ARCHITECTURE.md](ARCHITECTURE.md).
 - Local API: FastAPI
 - Assistant workflow: LangGraph
 - Shape: one assistant that calls skills
-- Search: SQLite and sqlite-vec
+- Search: SQLite, sqlite-vec, and keyword matching for named lookups
 - Model: OpenAI, with the token stored locally
 
 ```mermaid
@@ -105,7 +105,7 @@ Sample names and messages in the mockup are illustrative.
 
 ## Development
 
-Delivery stages and stories are indexed in [development/DEVELOPMENT.md](development/DEVELOPMENT.md). Slice 1 is complete. Slice 2 is complete: Stage 3 knowledge stories S3.1–S3.4 and Stage 4 assistant stories S4.1–S4.5 are done. Stage 5 is not started.
+Delivery stages and stories are indexed in [development/DEVELOPMENT.md](development/DEVELOPMENT.md). Slice 1 is complete. Slice 2 is complete: Stage 3 knowledge stories S3.1–S3.4 and Stage 4 assistant stories S4.1–S4.5 are done. Stage 5 is complete.
 
 ## License
 

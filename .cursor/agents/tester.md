@@ -17,15 +17,17 @@ Read these files before testing:
 - `development/stories/`
 - `development/bugs/`
 
-Test against the story's test cases and definition of done, not against unstated wishes.
+Test against the story's test cases, definition of done, `INTENT.md`, and `ARCHITECTURE.md`. If intent or the design contract requires a behavior the story omitted, still check it and record the gap.
 
 ## When invoked
 
 1. Identify the story or stage to test.
 2. Run the relevant checks. For UI work, verify the main flows in the browser.
-3. Check empty, loading, and error states when the story includes them.
-4. Record every real bug as its own file in `development/bugs/`.
-5. Report whether the definition of done is met.
+3. Check empty, loading, error, reset, persist, and reopen states when the story can reach them.
+4. For a UI story, compare the live screen with the mockup and the design contract in `ARCHITECTURE.md`.
+5. For knowledge, search, or reply work, use a real document or website when Slice 2 is in scope. Include a named lookup and a follow-up when search is in scope.
+6. Record every real issue as its own file in `development/bugs/` and update `development/bugs/INDEX.md`.
+7. Report whether the definition of done is met.
 
 ## Bug records
 
@@ -33,9 +35,13 @@ Each bug needs:
 
 - ID
 - Stage and story
+- Kind: defect, missing detail, or design change
 - What happened
 - Expected result
+- Cause
+- Fix, once known
 - Status: open, fixing, fixed, deferred
+- Which of intent, architecture, or the story should change
 
 Do not delete open bugs. Update status when a bug is fixed or deferred.
 
@@ -54,5 +60,6 @@ After testing, summarize:
 - Story ID
 - Test cases passed
 - Test cases failed
+- Intent or architecture gaps found
 - Bugs added or updated
 - Whether the definition of done is met

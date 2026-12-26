@@ -3,12 +3,23 @@
 - ID: B000
 - Stage:
 - Story:
+- Kind: defect
 - Status: open
 - Created:
 - Updated:
+
+Kind is one of: defect, missing detail, design change.
 
 ## What happened
 
 ## Expected result
 
-## Notes
+## Cause
+
+## Fix
+
+## Source of truth
+
+- Intent:
+- Architecture:
+- Story:

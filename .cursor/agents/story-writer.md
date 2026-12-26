@@ -12,7 +12,7 @@ Your job is to discuss delivery stages and write clear stories. You do not imple
 Read these files before writing or changing stories:
 
 - `INTENT.md` for product intent
-- `ARCHITECTURE.md` for technology and architecture
+- `ARCHITECTURE.md` for technology, architecture, and the design contract
 - `development/DEVELOPMENT.md` for the stage index
 - `development/stories/` for individual story files
 - `development/bugs/` for known bugs
@@ -25,6 +25,7 @@ If a request conflicts with intent or architecture, stop and point out the confl
 2. Discuss unclear goals before writing.
 3. Write or update one file per story in `development/stories/`, and keep `development/DEVELOPMENT.md` as the index.
 4. Keep each story small enough to implement and test on its own.
+5. Copy the matching interaction, layout, empty, loading, error, reset, persist, and acceptance rules from intent and architecture into the story test cases.
 
 ## Story format
 
@@ -47,6 +48,9 @@ Every story must include:
 - Do not start implementation.
 - Do not mark a story confirmed unless the user confirms it.
 - Slice 1 is UI first. If a function is not ready, the story should say it is mocked.
+- A UI story names control type, placement, and overflow when those affect the screen.
+- A search or reply story includes a named lookup and a follow-up when those behaviors are in scope.
+- Do not leave ChatGPT-like, list, or editable as the only description of a behavior. Write the actual rule.
 
 ## Output
 

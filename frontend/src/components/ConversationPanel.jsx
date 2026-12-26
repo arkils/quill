@@ -20,6 +20,10 @@ function fileToBase64(file) {
   })
 }
 
+function getSpeechRecognition() {
+  return window.SpeechRecognition || window.webkitSpeechRecognition || null
+}
+
 function titleFromMessages(messages) {
   const first = messages.find((message) => message.role === 'user')
   if (!first?.text) {
@@ -34,6 +38,36 @@ function fitDraftArea(node) {
   }
   node.style.height = 'auto'
   node.style.height = `${node.scrollHeight}px`
+}
+
+function queryTextArea(node) {
+  if (!node) {
+    return null
+  }
+  if (node.tagName === 'TEXTAREA') {
+    return node
+  }
+  return node.querySelector?.('textarea') || node
+}
+
+function scrollQueryToLatest(node) {
+  const area = queryTextArea(node)
+  if (!area) {
+    return
+  }
+  area.style.height = 'auto'
+  const nextHeight = Math.min(Math.max(area.scrollHeight, 76), 180)
+  area.style.height = `${nextHeight}px`
+  area.scrollTop = area.scrollHeight
+}
+
+function resetQueryArea(node) {
+  const area = queryTextArea(node)
+  if (!area) {
+    return
+  }
+  area.style.height = ''
+  area.scrollTop = 0
 }
 
 function DraftTextArea({ value, onChange, onBlur }) {
@@ -85,11 +119,16 @@ export default function ConversationPanel({
   const [image, setImage] = useState(null)
   const [previewUrl, setPreviewUrl] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [listening, setListening] = useState(false)
+  const [speechMessage, setSpeechMessage] = useState('')
   const [copiedId, setCopiedId] = useState(null)
   const conversationRef = useRef(conversation)
   const imageInputRef = useRef(null)
   const queryAreaRef = useRef(null)
   const restoreQueryFocus = useRef(false)
+  const speechRef = useRef(null)
+  const speechBaseRef = useRef('')
+  const listeningRef = useRef(false)
   const threadRef = useRef(null)
   const pinnedToBottom = useRef(true)
   const [showJump, setShowJump] = useState(false)
@@ -106,8 +145,10 @@ export default function ConversationPanel({
   }, [conversation])
 
   useEffect(() => {
+    stopListening()
     setQuery('')
     setImage(null)
+    setSpeechMessage('')
     setCopiedId(null)
     setShowJump(false)
     pinnedToBottom.current = true
@@ -133,6 +174,20 @@ export default function ConversationPanel({
     queryAreaRef.current?.focus()
     restoreQueryFocus.current = false
   }, [status, busy, isEmpty, messages.length])
+
+  useEffect(() => {
+    return () => stopListening()
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!listening) {
+      if (!query) {
+        resetQueryArea(queryAreaRef.current)
+      }
+      return
+    }
+    scrollQueryToLatest(queryAreaRef.current)
+  }, [query, listening])
 
   function isNearBottom(node) {
     return node.scrollHeight - node.scrollTop - node.clientHeight < 80
@@ -224,11 +279,97 @@ export default function ConversationPanel({
     })
   }
 
+  function stopListening() {
+    listeningRef.current = false
+    setListening(false)
+    const recognition = speechRef.current
+    speechRef.current = null
+    if (!recognition) {
+      return
+    }
+    recognition.onresult = null
+    recognition.onerror = null
+    recognition.onend = null
+    try {
+      recognition.stop()
+    } catch {
+      // The browser may already have stopped recognition.
+    }
+  }
+
+  function startListening() {
+    const SpeechRecognition = getSpeechRecognition()
+    if (!SpeechRecognition) {
+      setSpeechMessage('Speech-to-text needs Chrome or Edge.')
+      return
+    }
+    stopListening()
+    const recognition = new SpeechRecognition()
+    recognition.continuous = true
+    recognition.interimResults = true
+    recognition.lang = navigator.language || 'en-US'
+    speechBaseRef.current = query.trim()
+    speechRef.current = recognition
+    listeningRef.current = true
+    setListening(true)
+    setSpeechMessage('Listening…')
+
+    recognition.onresult = (event) => {
+      let spoken = ''
+      for (let index = 0; index < event.results.length; index += 1) {
+        spoken += event.results[index][0].transcript
+      }
+      const prefix = speechBaseRef.current
+      setQuery(prefix ? `${prefix} ${spoken.trim()}` : spoken.trim())
+      requestAnimationFrame(() => scrollQueryToLatest(queryAreaRef.current))
+    }
+    recognition.onerror = (event) => {
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        setSpeechMessage('Microphone permission is needed for speech-to-text.')
+      } else if (event.error !== 'aborted' && event.error !== 'no-speech') {
+        setSpeechMessage('Could not hear speech. Try again.')
+      }
+      stopListening()
+    }
+    recognition.onend = () => {
+      if (listeningRef.current && speechRef.current === recognition) {
+        try {
+          recognition.start()
+          return
+        } catch {
+          // Fall through and stop if the browser will not restart.
+        }
+      }
+      if (speechRef.current === recognition) {
+        stopListening()
+      }
+    }
+
+    try {
+      recognition.start()
+    } catch {
+      stopListening()
+      setSpeechMessage('Could not start speech-to-text.')
+    }
+  }
+
+  function toggleListening() {
+    if (listeningRef.current) {
+      stopListening()
+      setSpeechMessage('')
+      queryAreaRef.current?.focus()
+      return
+    }
+    startListening()
+  }
+
   async function sendQuery() {
     const current = conversationRef.current
     if (!current || (!query.trim() && !image) || busy) {
       return
     }
+    stopListening()
+    setSpeechMessage('')
     setBusy(true)
     pinnedToBottom.current = true
     const userMessage = {
@@ -337,6 +478,15 @@ export default function ConversationPanel({
         >
           <ActionLabel icon="image">Attach image</ActionLabel>
         </Button>
+        <Button
+          type="button"
+          variant={listening ? 'primary' : 'secondary'}
+          aria-pressed={listening}
+          onPress={toggleListening}
+        >
+          <ActionLabel icon="mic">{listening ? 'Stop' : 'Speak'}</ActionLabel>
+        </Button>
+        {speechMessage ? <p className="text-sm text-muted">{speechMessage}</p> : null}
         {image ? (
           <div className="quill-image-preview">
             {previewUrl ? <img src={previewUrl} alt="" /> : null}
